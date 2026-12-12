@@ -8,3 +8,5 @@ trafilatura
 pdfplumber
 pytest
 pysocks
+transformers
+torch
