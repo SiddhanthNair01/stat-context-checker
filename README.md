@@ -44,6 +44,12 @@ Example: "The report was released on Thursday."
 - **Main disagreement pattern:** in all 8 disagreements, Gemini labelled dates, rhetorical time spans or survey-method definitions as claims (rules 1, 3 and 9).
 - My 300 hand labels are held out as the claim detector's test set and never used for training.
 
+## Gold test set
+- 100 statistical claims from 15 articles (15 outlets) that are **not** used anywhere in training.
+- Each claim is labelled for base value, period, source, red flags and an expected verdict.
+- Labels were drafted with AI assistance and reviewed and corrected by hand.
+- Includes real errors found in published articles: arithmetic mistakes, internal contradictions and base effects.
+
 ## What I'll build next
 
 - **Vague-claim detection:** a third class for quantitative claims with no figure
