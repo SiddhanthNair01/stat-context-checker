@@ -50,6 +50,29 @@ Example: "The report was released on Thursday."
 - Labels were drafted with AI assistance and reviewed and corrected by hand.
 - Includes real errors found in published articles: arithmetic mistakes, internal contradictions and base effects.
 
+## Claim detector
+
+The first step of the app finds which sentences contain a **checkable statistical claim**, so we only fact-check the sentences that matter.
+
+**Model:** fine-tuned DistilBERT, published at [SiddhanthNair01/stat-claim-detector](https://huggingface.co/SiddhanthNair01/stat-claim-detector) (training notebook: `notebooks/train_claim_detector.ipynb`).
+
+**Training:** 23,502 sentences (2,053 claims) from ClaimBuster plus Gemini-labelled Indian news. I used a weighted loss (3× weight on claims) because claims are only about 9% of the data. Trained for 3 epochs on a free Colab T4 GPU (about 3 minutes), keeping the best epoch by validation F1.
+
+**Results** on 300 hand-checked Indian news sentences (122 claims):
+
+| Model | Precision | Recall | F1 |
+|---|---|---|---|
+| TF-IDF + logistic regression (baseline) | 0.665 | 0.943 | 0.780 |
+| **DistilBERT (fine-tuned)** | **0.917** | **0.992** | **0.953** |
+
+The baseline catches claims but flags too many non-claims. DistilBERT cuts false alarms sharply while still missing almost nothing.
+
+**Error analysis (12 / 300 wrong):**
+- 11 false positives: sentences with dates, years, time spans or survey definitions. The model learned a "has a number → claim" shortcut, because ClaimBuster's labels (and partly Gemini's) lean that way.
+- 1 false negative: a number written in words ("two-thirds").
+
+**Why I didn't try a bigger model (DeBERTa):** the errors come from noisy training labels, not from the model being too small. A bigger model trained on the same labels would learn the same shortcut. The fixes are better labels (relabel ClaimBuster with Gemini in v2) and a simple date-only filter in the app.
+
 ## What I'll build next
 
 - **Vague-claim detection:** a third class for quantitative claims with no figure
