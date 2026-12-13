@@ -96,6 +96,28 @@ Each detected claim is turned into a structured record so the red-flag checks ca
 
 **Tested on** a Business Today GDP article: 16 claims became 30+ records, with no invented numbers. Gemini correctly told real from nominal values using "constant prices" vs "current prices".
 
+## Red flags and context score
+
+**Red flags** (`src/red_flags.py`): eight plain rules check each structured claim, for example a change with no starting value, no time period, no named source, a metric with no definition, money not marked real or nominal, credit given for a change, emotive wording, and a number not found in the sentence. Each rule has a unit test (`tests/test_red_flags.py`).
+
+**Context score** (`src/scorer.py`): a 0–100 "context risk" hint, trained on real fact-checker verdicts.
+- **Data:** 4,089 claims from Google's Fact Check Tools API → 1,916 with numbers and a clear rating (1 = false / misleading / missing context, 0 = true). Sentence-long verdicts were dropped because they were too mixed to label reliably.
+- **Features:** which red flags fire (via Gemini structuring, with about 2% of extracted numbers failing the grounding check), plus counts (numbers, %, length).
+
+| Model | Test AUC | 5-fold CV AUC |
+|---|---|---|
+| Logistic regression | 0.623 | – |
+| XGBoost | 0.601 | 0.599 ± 0.04 |
+| **XGBoost + monotonic constraints (used)** | 0.593 | **0.584 ± 0.03** |
+
+**Why the AUC is modest:** fact-checkers rate whether a claim is *true*, while these flags measure whether it has *context*. They overlap but aren't the same, so the red flags stay the app's main output and the score is a secondary hint.
+
+**What SHAP revealed:** at first, claims *with* a named source were scored as riskier, because false viral claims often cite fake authorities ("WHO says…"). That would have produced nonsense explanations, so I added **monotonic constraints**: every red flag may only raise the risk. Accuracy stayed the same (within noise), and every explanation is now sensible. Crediting a cause and giving no time period are the strongest risk signals.
+
+![SHAP summary](assets/shap_summary.png)
+
+Per-claim reasons use XGBoost's built-in SHAP values (`pred_contribs`), so the deployed app doesn't need the `shap` library.
+
 ## What I'll build next
 
 - **Vague-claim detection:** a third class for quantitative claims with no figure
