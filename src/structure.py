@@ -1,0 +1,97 @@
+import re
+from functools import lru_cache
+from typing import Optional
+
+import spacy
+from pydantic import BaseModel
+
+from src.llm import client, MODEL_ID
+
+
+@lru_cache
+def nlp():
+    """Load spaCy's English model once and reuse it."""
+    return spacy.load("en_core_web_sm")
+
+
+def sentences(text: str) -> list[str]:
+    """Split text into sentences. Splits at line breaks first, so headings
+    don't get glued onto the next sentence, and cleans odd spaces like \\xa0."""
+    out = []
+    for para in text.split("\n"):
+        para = re.sub(r"\s+", " ", para).strip()  # \xa0, tabs, double spaces -> one space
+        if not para:
+            continue
+        out += [s.text.strip() for s in nlp()(para).sents if len(s.text.strip()) > 20]
+    return out
+
+
+def is_date_only(sentence: str) -> bool:
+    """True if every number in the sentence is part of a date or time.
+    e.g. 'The survey ran from 2022 to 2023' -> True (not a real stat claim)
+         'Unemployment rose to 17.2% in 2025' -> False (17.2% isn't a date)"""
+    if not re.search(r"\d", sentence):
+        return False  # no digits at all (e.g. 'two-thirds'), so leave it alone
+    leftover = sentence
+    for ent in nlp()(sentence).ents:
+        if ent.label_ in ("DATE", "TIME"):
+            leftover = leftover.replace(ent.text, " ")
+    return not re.search(r"\d", leftover)
+
+
+def drop_date_only(claims: list[str]) -> list[str]:
+    return [c for c in claims if not is_date_only(c)]
+
+
+class Claim(BaseModel):
+    claim_id: int                         # which numbered claim this record comes from
+    sentence: str
+    metric: str                           # what is measured, e.g. "extreme poverty rate"
+    value: str                            # the headline number as written
+    base_value: Optional[str]             # starting value, if stated
+    change: Optional[str]                 # the growth or change, if stated, e.g. "7.8%" or "-5.2%"
+    period: Optional[str]                 # e.g. "2011 to 2023"
+    unit: Optional[str]                   # %, Rs crore, people...
+    definition: Optional[str]             # threshold or definition, e.g. "$3/day 2021 PPP"
+    cited_source: Optional[str]           # who produced the number
+    causal_claim: Optional[str]           # who or what is credited, if anyone
+    percent_change_only: bool             # a % change with no absolute numbers
+    money_nominal_or_real: Optional[str]  # "nominal", "real", or null if unclear
+
+
+PROMPT = """You extract statistical claims from news. For each claim, fill the schema
+using ONLY information stated in the claim or the article context. Use null when
+something is not stated. Never guess or add outside knowledge.
+- value: the level the number ends at (e.g. "Rs 74.03 lakh crore"); if only a rate is given, the rate.
+- change: the growth or change stated (e.g. "7.8%", "-5.2%"), or null.
+- period: if the sentence doesn't say, but the article clearly states it, use the article's period.
+- claim_id: the [number] of the claim the record comes from. One claim can give several records."""
+
+
+def structure_claims(claims: list[str], article_text: str) -> list[Claim]:
+    """One Gemini call per article, with all its claims together (saves free-tier quota)."""
+    if not claims:
+        return []
+    listed = "\n".join(f"[{i}] {c}" for i, c in enumerate(claims))
+    response = client.models.generate_content(
+        model=MODEL_ID,
+        contents=f"{PROMPT}\n\nArticle context:\n{article_text[:6000]}\n\nClaims:\n{listed}",
+        config={
+            "response_mime_type": "application/json",
+            "response_schema": list[Claim],
+            "temperature": 0,
+        },
+    )
+    records = response.parsed or []
+    kept = []
+    for r in records:
+        if 0 <= r.claim_id < len(claims):
+            r.sentence = claims[r.claim_id]  # put back the exact original sentence
+            kept.append(r)
+    return kept
+
+def value_is_grounded(claim: Claim) -> bool:
+    """Hallucination guard: every number in Gemini's value and change must appear in the sentence."""
+    text = claim.value + " " + (claim.change or "")
+    digits = re.findall(r"\d+(?:\.\d+)?", text)
+    return all(d in claim.sentence for d in digits)
