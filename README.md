@@ -73,6 +73,29 @@ The baseline catches claims but flags too many non-claims. DistilBERT cuts false
 
 **Why I didn't try a bigger model (DeBERTa):** the errors come from noisy training labels, not from the model being too small. A bigger model trained on the same labels would learn the same shortcut. The fixes are better labels (relabel ClaimBuster with Gemini in v2) and a simple date-only filter in the app.
 
+## Claim structuring
+
+Each detected claim is turned into a structured record so the red-flag checks can see what's missing:
+
+| Field | Example |
+|---|---|
+| metric | Real GVA at basic prices |
+| value | ₹74.03 lakh crore |
+| change | 7.8% |
+| base_value | ₹68.67 lakh crore |
+| period | Q2 of FY 2026-27 |
+| cited_source | MoSPI |
+| percent_change_only | false |
+| money_nominal_or_real | real |
+
+**How it works** (`src/structure.py`):
+- **spaCy** splits the article into sentences (at line breaks first, so subheadings don't merge into sentences).
+- **Date-only filter:** spaCy's named-entity recogniser removes "claims" whose only numbers are dates (for example, "The survey ran from 2022 to 2023"). This fixes the claim detector's main false-positive pattern without retraining.
+- **Gemini** fills the record using a strict Pydantic schema, with all of an article's claims in one call to stay within free-tier limits. It's told to use `null` rather than guess, because the missing fields are exactly what the red-flag rules look for.
+- **Guards against the LLM:** each record carries a `claim_id`, so the code restores the exact original sentence (Gemini tends to trim and rewrite it). A grounding check confirms that every number Gemini extracted actually appears in that sentence.
+
+**Tested on** a Business Today GDP article: 16 claims became 30+ records, with no invented numbers. Gemini correctly told real from nominal values using "constant prices" vs "current prices".
+
 ## What I'll build next
 
 - **Vague-claim detection:** a third class for quantitative claims with no figure
