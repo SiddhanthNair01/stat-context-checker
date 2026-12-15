@@ -21,3 +21,9 @@
 - Planned fixes: a date-only filter with spaCy in Phase 6; relabel ClaimBuster with Gemini in v2.
 
 - Decided not to try DeBERTa: the errors come from training-label noise (the digit shortcut), not model capacity. Better labels are the fix (v2).
+
+
+## Phase 8 – source checking
+- Only 0/15 gold articles linked their actual source report (3 raw "hits" were junk: footer links, homepages, the outlet's own PDFs). Indian economic news almost never links sources -> the app checks against official data first; document checking is the second route.
+- NLI (nli-deberta-v3-small) catches contradictions well (35%: 0.88, 496 million: 0.97) but won't confirm numeric claims (says "not settled" even for near-verbatim matches). Fix: if NLI can't decide, every number matches and similarity >= 0.6 -> "likely supported (numbers match)".
+- Joining single line breaks (PDF line-wraps) before splitting raised contradiction confidence from ~0.7 to ~0.9.

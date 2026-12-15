@@ -57,3 +57,36 @@ def split_sentences(text: str) -> list[str]:
     text = re.sub(r"\s+", " ", text)
     parts = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'])", text)
     return [p.strip() for p in parts if len(p.strip()) > 20]
+
+import lxml.html
+from urllib.parse import urlparse
+
+# Websites that count as "official sources"
+OFFICIAL = re.compile(
+    r"(\.gov\.in|\.nic\.in|rbi\.org\.in|worldbank\.org|imf\.org|\.un\.org|oecd\.org|\.gov)$", re.I)
+
+
+def source_links(url: str) -> list[str]:
+    """Links inside an article that point to an official source or a PDF report."""
+    html = requests.get(url, headers=HEADERS, timeout=30).text
+    doc = lxml.html.fromstring(html)
+    doc.make_links_absolute(url)  # turn "/report.pdf" into a full link
+
+    found = []
+    for a in doc.iter("a"):
+        href = (a.get("href") or "").strip()
+        if not href.startswith("http"):
+            continue
+        parts = urlparse(href)
+        host = parts.netloc.lower().split(":")[0]
+        own_site = urlparse(url).netloc.lower().replace("www.", "").split(".")[0]
+        if own_site in host:
+            continue  # the news site's own files (e.g. Outlook's PDFs)
+        if parts.path.strip("/") == "":
+            continue  # a bare homepage, not a specific report
+        is_official = OFFICIAL.search(host)
+        is_pdf = parts.path.lower().endswith(".pdf")
+        
+        if (is_official or is_pdf) and href not in found:
+            found.append(href)
+    return found
