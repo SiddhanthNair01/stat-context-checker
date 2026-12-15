@@ -1,0 +1,130 @@
+"""Official Indian statistics from MoSPI's MCP server (eSankhyiki).
+Used to check quarterly GDP / GVA growth claims against the government's own figures."""
+import asyncio
+import json
+import re
+from functools import lru_cache
+
+from mcp import ClientSession
+
+try:
+    from mcp.client.streamable_http import streamablehttp_client as http_client
+except ImportError:  # newer mcp versions renamed it
+    from mcp.client.streamable_http import streamable_http_client as http_client
+
+URL = "https://mcp.mospi.gov.in"
+QUERY = "stat-context-checker: verify growth figures quoted in news"
+BASE_YEAR = "2022-23"   # India's new GDP series (released Feb 2026)
+TOLERANCE = 0.15        # MoSPI publishes 1 decimal; allow rounding differences
+
+GROWTH_INDICATORS = {"gdp": ("22", "GDP growth"), "gva": ("21", "GVA growth")}
+
+# sector words in a claim -> the start of MoSPI's industry name
+SECTORS = [
+    (r"agricultur|farm|livestock|fish", "Agriculture"),
+    (r"mining|quarr", "Mining"),
+    (r"manufactur", "Manufacturing"),
+    (r"electricit|utilit|gas|water supply", "Electricity"),
+    (r"construction", "Construction"),
+    (r"trade|hotel|transport|communication", "Trade"),
+    (r"financ|real estate|professional", "Financial"),
+    (r"public admin|defence|defense", "Public Administration"),
+]
+
+
+def pick_row(rows, year, quarter, metric):
+    """The sector's row if the claim names a sector, else the total (or only) row."""
+    rows = [r for r in rows if r.get("year") == year and r.get("quarter") == quarter]
+    sector = next((name for pattern, name in SECTORS if re.search(pattern, metric, re.I)), None)
+    for r in rows:
+        industry = r.get("industry")
+        if sector:
+            if industry and industry.startswith(sector):
+                return r
+        elif not industry or "total" in industry.lower():
+            return r
+    return None
+
+async def _call_async(tool: str, args: dict) -> dict:
+    async with http_client(URL) as (read, write, *_):
+        async with ClientSession(read, write) as session:
+            await session.initialize()
+            res = await session.call_tool(tool, {**args, "user_query": QUERY})
+            return json.loads("".join(getattr(p, "text", "") for p in res.content))
+
+
+def _call(tool: str, args: dict) -> dict:
+    return asyncio.run(_call_async(tool, args))
+
+
+@lru_cache
+def quarterly_growth(indicator_code: str, years: str) -> tuple:
+    """Rows like {'year': '2026-27', 'quarter': 'Q2', 'constant_price': '7.9', 'current_price': '12.5'}.
+    Cached, so one article with many claims makes one request."""
+    data = _call("get_data", {"dataset": "NAS", "filters": {
+        "base_year": BASE_YEAR, "series": "Current", "frequency_code": "Quarterly",
+        "indicator_code": indicator_code, "year": years, "Format": "JSON", "limit": "100"}})
+    return tuple(data.get("data", []))
+
+
+def parse_quarter(period: str):
+    """'Q2 of FY 2026-27' -> ('2026-27', 'Q2');  'Q2 FY27' -> ('2026-27', 'Q2')."""
+    if not period:
+        return None
+    q = re.search(r"\bQ([1-4])\b", period, re.I)
+    if not q:
+        return None
+    fy = re.search(r"(20\d\d)\s*[-–/]\s*(\d\d)", period)
+    if fy:
+        year = f"{fy.group(1)}-{fy.group(2)}"
+    else:
+        short = re.search(r"\bFY\s?'?(\d\d)\b", period, re.I)
+        if not short:
+            return None
+        end = int(short.group(1))
+        year = f"20{end - 1:02d}-{end:02d}"
+    return year, f"Q{q.group(1)}"
+
+
+def _first_percent(text: str):
+    m = re.search(r"-?\d+(?:\.\d+)?(?=\s*(%|per\s?cent|percent))", text or "", re.I)
+    return float(m.group()) if m else None
+
+
+def check_against_mospi(claim) -> dict | None:
+    """Check a quarterly GDP/GVA growth claim against MoSPI. None if it isn't one."""
+    metric = (claim.metric or "").lower()
+    key = "gva" if "gva" in metric or "value added" in metric else "gdp" if "gdp" in metric else None
+    if not key:
+        return None
+    parsed = parse_quarter(claim.period)
+    number = _first_percent(claim.change) if claim.change else _first_percent(claim.value)
+    if not parsed or number is None:
+        return None
+
+    year, quarter = parsed
+    code, name = GROWTH_INDICATORS[key]
+    try:
+        rows = quarterly_growth(code, year)
+    except Exception as e:  # network or server problem: skip the check, don't crash the app
+        return {"status": "unavailable", "note": f"MoSPI data couldn't be fetched ({e.__class__.__name__})."}
+
+    row = pick_row(rows, year, quarter, metric)
+    if row is None:
+        return {"status": "unavailable", "note": f"MoSPI has no {name} figure for {quarter} {year} yet."}
+    if row.get("industry") and "total" not in row["industry"].lower():
+        name = f"{row['industry']} GVA growth"  # name the sector in the note
+
+    real, nominal = float(row["constant_price"]), float(row["current_price"])
+    use_nominal = claim.money_nominal_or_real == "nominal"
+    official = nominal if use_nominal else real
+    kind = "nominal (current prices)" if use_nominal else "real (constant prices)"
+    status = "matches" if abs(number - official) <= TOLERANCE else "differs"
+    return {
+        "status": status,
+        "official": official,
+        "claimed": number,
+        "note": (f"Claim says {number}%; MoSPI's {kind} {name} for {quarter} {year} is {official}% "
+                 f"(base year {BASE_YEAR})."),
+        "context": f"Real growth {real}% vs nominal {nominal}%: the gap ({nominal - real:.1f} pts) is roughly inflation.",
+    }

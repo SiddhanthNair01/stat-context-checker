@@ -43,3 +43,7 @@
 - Only 0/15 gold articles linked their actual source report (3 raw "hits" were junk: footer links, homepages, the outlet's own PDFs). Indian economic news almost never links sources -> the app checks against official data first; document checking is the second route.
 - NLI (nli-deberta-v3-small) catches contradictions well (35%: 0.88, 496 million: 0.97) but won't confirm numeric claims (says "not settled" even for near-verbatim matches). Fix: if NLI can't decide, every number matches and similarity >= 0.6 -> "likely supported (numbers match)".
 - Joining single line breaks (PDF line-wraps) before splitting raised contradiction confidence from ~0.7 to ~0.9.
+- MoSPI MCP server (mcp.mospi.gov.in): no auth, 34 datasets. NAS indicator 22 = GDP growth, 21 = GVA growth; quarterly rows give constant_price (real) and current_price (nominal). Q2 FY27: GDP 7.9% real / 12.5% nominal; GVA total 7.8%.
+- Bug caught: GVA returns one row per industry; the first row (agriculture, 2.1%) was used instead of "Total Gross Value Added". Fixed with pick_row (sector row if named, else total).
+- World Bank API: annual only; quarterly claims shown as context, not compared.
+- India's GDP base year changed to 2022-23 (Feb 2026): older articles may quote old-series growth rates -> context card in 8.5.

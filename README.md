@@ -118,6 +118,31 @@ Each detected claim is turned into a structured record so the red-flag checks ca
 
 Per-claim reasons use XGBoost's built-in SHAP values (`pred_contribs`), so the deployed app doesn't need the `shap` library.
 
+## Checking numbers against official data and sources
+
+**Finding:** 0 of 15 Indian economic news articles in the gold set linked their actual source report (the 3 raw "hits" were footer links, homepages and the outlet's own PDFs). So the app checks numbers against **official data first**, and checking against a source document is a second route.
+
+**1. MoSPI (official Indian statistics)**, via the government's **eSankhyiki MCP server**, with no key needed (`src/mospi.py`):
+- Reads the quarter and fiscal year from the claim ("Q2 of FY 2026-27", "Q2 FY27"), fetches GDP/GVA growth on the **new 2022-23 base year**, and compares with the real or nominal figure.
+- Handles **sector claims** (MoSPI returns one row per industry). An early bug compared a total-GVA claim with agriculture's row (2.1% instead of 7.8%), and was caught by testing on real data.
+- Adds context: *"Real growth 7.9% vs nominal 12.5%: the gap is roughly inflation."*
+
+**2. World Bank API** (`src/official_data.py`): annual GDP growth, inflation, unemployment and poverty. Quarterly or half-year claims are shown as context only, never compared unfairly with annual data.
+
+**3. Source document check** (`src/verify.py`), used when the user supplies a report or the article links one:
+- **Embeddings** (all-MiniLM-L6-v2) find the passage closest in meaning; below 0.35 similarity → "not found in source".
+- **NLI** (nli-deberta-v3-small) judges supported / contradicted / not settled.
+- **Number check:** lists claim numbers missing from the passage.
+
+| Test claim | Verdict |
+|---|---|
+| "Rose to 35%" (source: 5.3%) | contradicted (0.88) |
+| "496 million moved out of extreme poverty" | contradicted (0.97) |
+| "GDP grew 7.9%" (not in source) | not found in source |
+| "Fell from 27.1% to 5.3%" (correct) | likely supported (numbers match) |
+
+**What I learned:** the small NLI model catches contradictions well but won't confirm numeric claims ("not settled" even for near-verbatim matches). I checked the label order on known examples, ruled that out, and added a rule: if NLI can't decide, every number matches and similarity is at least 0.6 → "likely supported". Joining PDF line-wraps before splitting raised contradiction confidence from about 0.7 to about 0.9.
+
 ## What I'll build next
 
 - **Vague-claim detection:** a third class for quantitative claims with no figure

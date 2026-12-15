@@ -17,3 +17,4 @@ shap
 scikit-learn
 sentence-transformers
 wbgapi
+mcp
