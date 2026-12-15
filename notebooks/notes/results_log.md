@@ -22,6 +22,22 @@
 
 - Decided not to try DeBERTa: the errors come from training-label noise (the digit shortcut), not model capacity. Better labels are the fix (v2).
 
+## Phase 6 – claim structuring
+- spaCy date-only filter: "The survey ran from 2022 to 2023" -> dropped; "Unemployment rose to 17.2% in 2025" -> kept; "two-thirds" (no digits) -> left alone. Fixes the detector's main false-positive pattern without retraining.
+- Gemini kept only one number when a sentence had both a rate and a level ("rose 7.8% to Rs 74.03 lakh crore") -> added a `change` field.
+- Gemini trimmed and rewrote sentences -> added `claim_id` so the code restores the exact original sentence (needed for highlighting, and so the grounding check doesn't compare Gemini with itself).
+- spaCy glued subheadings onto sentences and kept \xa0 spaces -> split at line breaks first and clean whitespace.
+- Test (Business Today GDP article): 16 claims -> 30+ records, 0 ungrounded numbers; real vs nominal correctly read from "constant/current prices".
+
+## Phase 7 – red flags and context score
+- 8 red-flag rules, 12 unit tests, all passing. Fixes vs the roadmap: ₹ counts as money (`\b` before a symbol never matches); "nominal_money" fires only when real vs nominal is unclear.
+- Fact Check Tools API: 4,089 claims -> 1,916 with numbers and a clear rating (1,473 problem / 443 fine). Dropped sentence-long verdicts (Full Fact style): keyword-labelling them was unreliable.
+- Gemini structuring of all 1,916 claims: ~2% ungrounded numbers (Gemini's extraction error rate). Hit repeated 503s -> retries with growing waits; resumable script.
+- AUC: logistic 0.623, XGBoost 0.601, 5-fold CV 0.599 ± 0.04. Modest because fact-checkers rate truth, and the flags measure context.
+- SHAP: claims WITH a named source were scored riskier (false viral claims cite fake authorities). Fixed with XGBoost monotonic constraints (flags can only raise risk): CV AUC 0.584 ± 0.03, no real loss, and all explanations sensible.
+- Strongest risk signals: crediting a cause, no time period. In the app, red flags are the main output and the score is a secondary hint.
+- scorer.py uses XGBoost's built-in SHAP (pred_contribs) -> the app doesn't need the shap library.
+
 
 ## Phase 8 – source checking
 - Only 0/15 gold articles linked their actual source report (3 raw "hits" were junk: footer links, homepages, the outlet's own PDFs). Indian economic news almost never links sources -> the app checks against official data first; document checking is the second route.
