@@ -128,3 +128,51 @@ def check_against_mospi(claim) -> dict | None:
                  f"(base year {BASE_YEAR})."),
         "context": f"Real growth {real}% vs nominal {nominal}%: the gap ({nominal - real:.1f} pts) is roughly inflation.",
     }
+
+
+# ---------------- CPI (consumer inflation), base year 2024 ----------------
+
+CPI_BASE_YEAR = "2024"
+MONTHS = ["January", "February", "March", "April", "May", "June", "July",
+          "August", "September", "October", "November", "December"]
+# fiscal quarter -> (calendar months, years to add to the FY's start year)
+QUARTER_MONTHS = {"Q1": ([4, 5, 6], 0), "Q2": ([7, 8, 9], 0),
+                  "Q3": ([10, 11, 12], 0), "Q4": ([1, 2, 3], 1)}
+
+
+def quarter_months(fy: str, quarter: str):
+    """('2026-27', 'Q2') -> (2026, [7, 8, 9]);  ('2026-27', 'Q4') -> (2027, [1, 2, 3])."""
+    months, offset = QUARTER_MONTHS[quarter]
+    return int(fy[:4]) + offset, months
+
+
+@lru_cache
+def cpi_rows(year: int, months: str) -> tuple:
+    """All-India CPI rows (rural, urban, combined; general and food) for the given months.
+    Only top-level rows are kept (no sub-groups or items). Cached."""
+    rows, page = [], 1
+    while True:
+        data = _call("get_data", {"dataset": "CPI", "filters": {
+            "base_year": CPI_BASE_YEAR, "series": "Current", "year": str(year),
+            "month_code": months, "state_code": "1", "sector_code": "1,2,3",
+            "division_code": "0,1", "Format": "JSON", "limit": "100", "page": str(page)}})
+        rows += [r for r in data.get("data", []) if r.get("group") is None]
+        pages = (data.get("meta_data") or {}).get("totalPages", 1)
+        if page >= pages:
+            return tuple(rows)
+        page += 1
+
+
+def cpi_inflation(year: int, months: list[int], sector: str = "Combined",
+                  division: str = "CPI (General)") -> float | None:
+    """Average year-on-year CPI inflation over the months (None if any month is missing)."""
+    rows = cpi_rows(year, ",".join(map(str, months)))
+    values = []
+    for m in months:
+        name = MONTHS[m - 1]
+        match = [r for r in rows if r.get("month") == name and r.get("sector") == sector
+                 and r.get("division") == division and r.get("inflation") not in (None, "")]
+        if not match:
+            return None
+        values.append(float(match[0]["inflation"]))
+    return round(sum(values) / len(values), 2)
