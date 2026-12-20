@@ -176,3 +176,29 @@ def cpi_inflation(year: int, months: list[int], sector: str = "Combined",
             return None
         values.append(float(match[0]["inflation"]))
     return round(sum(values) / len(values), 2)
+
+
+
+# ---------------- PLFS (jobs survey), monthly, All India ----------------
+
+PLFS_INDICATORS = {"lfpr": 1, "wpr": 2, "ur": 3}  # participation, worker ratio, unemployment
+
+
+@lru_cache
+def plfs_rows(indicator: int, year: int, month: int) -> tuple:
+    """Monthly PLFS rows for one indicator and month (15+ and 15-29; rural, urban, both). Cached."""
+    data = _call("get_data", {"dataset": "PLFS", "filters": {
+        "indicator_code": str(indicator), "frequency_code": "3", "year": str(year),
+        "month_code": str(month), "state_code": "99", "gender_code": "3",
+        "age_code": "1,2", "sector_code": "1,2,3", "limit": "50"}})
+    return tuple(data.get("data", []))
+
+
+def plfs_value(indicator: str, year: int, month: int, age: str = "15 years and above",
+               sector: str = "rural + urban") -> float | None:
+    """One monthly PLFS figure, e.g. plfs_value('ur', 2026, 11, age='15-29 years', sector='urban')."""
+    for r in plfs_rows(PLFS_INDICATORS[indicator], year, month):
+        if (r.get("month") == MONTHS[month - 1] and r.get("AgeGroup") == age
+                and r.get("sector") == sector and r.get("value") not in (None, "")):
+            return float(r["value"])
+    return None

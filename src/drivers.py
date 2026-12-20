@@ -2,7 +2,7 @@
 They don't judge the claim; they put related figures next to it."""
 import re
 
-from src.mospi import (BASE_YEAR, MONTHS, cpi_inflation, parse_quarter,
+from src.mospi import (BASE_YEAR, MONTHS, cpi_inflation, parse_quarter, plfs_value,
                        quarter_months, quarterly_growth)
 
 
@@ -164,6 +164,61 @@ def inflation_drivers(period: str) -> list[dict]:
     return out
 
 
+def _prev_month(year: int, month: int):
+    return (year - 1, 12) if month == 1 else (year, month - 1)
+
+
+def unemployment_drivers(period: str) -> list[dict]:
+    """Driver checks for a monthly unemployment claim, e.g. period 'November 2026'."""
+    parsed = parse_month(period)
+    if not parsed:
+        return []
+    year, month = parsed
+    py, pm = _prev_month(year, month)
+    try:
+        ur = plfs_value("ur", year, month)
+        youth = plfs_value("ur", year, month, age="15-29 years")
+        urban = plfs_value("ur", year, month, sector="urban")
+        rural = plfs_value("ur", year, month, sector="rural")
+        ur_prev = plfs_value("ur", py, pm)
+        lfpr, lfpr_prev = plfs_value("lfpr", year, month), plfs_value("lfpr", py, pm)
+        wpr, wpr_prev = plfs_value("wpr", year, month), plfs_value("wpr", py, pm)
+    except Exception:
+        return []
+    if ur is None:
+        return []
+    name, prev_name = f"{MONTHS[month - 1]} {year}", f"{MONTHS[pm - 1]} {py}"
+    out = []
+    if youth is not None:
+        out.append({"label": "Youth (15-29) vs overall unemployment",
+                    "value": f"youth {youth}% vs overall {ur}% ({name})",
+                    "note": "Youth unemployment is usually far higher than the overall rate; a headline about one says little about the other."})
+    if urban is not None and rural is not None:
+        out.append({"label": "Urban vs rural unemployment",
+                    "value": f"urban {urban}% vs rural {rural}% ({name})",
+                    "note": "The all-India rate averages the two; rural work includes much farm and self-employment."})
+    if None not in (ur_prev, lfpr, lfpr_prev, wpr, wpr_prev):
+        if ur < ur_prev:
+            verdict = ("Unemployment fell and a larger share of people are working: a genuine improvement."
+                       if wpr > wpr_prev else
+                       "Unemployment fell partly because fewer people were in the labour force (working or looking)."
+                       if lfpr < lfpr_prev else
+                       "Unemployment fell, but the share of people working didn't rise.")
+        elif ur > ur_prev:
+            verdict = ("Unemployment rose partly because more people started looking for work."
+                       if lfpr > lfpr_prev else
+                       "Unemployment rose without more people joining the labour force.")
+        else:
+            verdict = "Little change in unemployment from the previous month."
+        out.append({"label": "Participation alongside unemployment",
+                    "value": (f"unemployment {ur_prev}% -> {ur}%, participation (LFPR) {lfpr_prev}% -> {lfpr}%, "
+                              f"share working (WPR) {wpr_prev}% -> {wpr}% ({prev_name} -> {name})"),
+                    "note": verdict})
+    for d in out:
+        d["source"] = "MoSPI PLFS monthly bulletin (current weekly status, age 15+)"
+    return out
+
+
 def drivers_for(claim) -> list[dict]:
     """Run the driver checks that fit this claim's metric (none if no checks exist yet)."""
     from src.context import find_card
@@ -175,4 +230,6 @@ def drivers_for(claim) -> list[dict]:
         return gdp_drivers(claim.period)
     if card["id"] == "inflation":
         return inflation_drivers(claim.period)
+    if card["id"] == "unemployment":
+        return unemployment_drivers(claim.period)
     return []
