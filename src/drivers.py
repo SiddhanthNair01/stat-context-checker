@@ -219,17 +219,67 @@ def unemployment_drivers(period: str) -> list[dict]:
     return out
 
 
+def _cpi_for_period(period: str):
+    """Average CPI inflation for a month, a fiscal quarter, or a fiscal year. (None, None) if unknown."""
+    if not period:
+        return None, None
+    pm = parse_month(period)
+    if pm:
+        y, m = pm
+        return cpi_inflation(y, [m]), f"{MONTHS[m - 1]} {y}"
+    pq = parse_quarter(period)
+    if pq:
+        fy, q = pq
+        y, months = quarter_months(fy, q)
+        return cpi_inflation(y, months), f"{q} {fy}"
+    fy = re.search(r"(20\d\d)\s*[-–/]\s*(\d\d)", period)
+    if fy:
+        start = int(fy.group(1))
+        a = cpi_inflation(start, list(range(4, 13)))      # April-December
+        b = cpi_inflation(start + 1, [1, 2, 3])          # January-March
+        if a is not None and b is not None:
+            return round((a * 9 + b * 3) / 12, 2), f"FY {start}-{fy.group(2)}"
+    return None, None
+
+
+def real_growth_driver(claim) -> list[dict]:
+    """For a rupee figure that grew by X%: the growth after removing consumer inflation."""
+    from src.mospi import _first_percent
+    from src.red_flags import MONEY
+
+    if claim.money_nominal_or_real == "real":
+        return []  # already inflation-adjusted
+    change = _first_percent(claim.change)
+    if change is None or not MONEY.search(claim.sentence or ""):
+        return []
+    try:
+        cpi, span = _cpi_for_period(claim.period)
+    except Exception:
+        return []
+    if cpi is None:
+        return []
+    real = ((1 + change / 100) / (1 + cpi / 100) - 1) * 100
+    return [{
+        "label": "Growth after inflation",
+        "value": f"{change}% in rupees is about {real:.1f}% after consumer inflation ({cpi}% CPI, {span})",
+        "note": "Rupee figures rise partly because prices rise; the after-inflation figure shows the change in real terms.",
+        "source": "MoSPI CPI, base year 2024",
+    }]
+
+
 def drivers_for(claim) -> list[dict]:
-    """Run the driver checks that fit this claim's metric (none if no checks exist yet)."""
+    """Run the driver checks that fit this claim's metric."""
     from src.context import find_card
 
     card = find_card(f"{claim.metric} {claim.sentence}")
-    if card is None:
-        return []
-    if card["id"] == "gdp_growth":
+    card_id = card["id"] if card else None
+    if card_id == "gdp_growth":
         return gdp_drivers(claim.period)
-    if card["id"] == "inflation":
+    if card_id == "inflation":
         return inflation_drivers(claim.period)
-    if card["id"] == "unemployment":
+    if card_id == "unemployment":
         return unemployment_drivers(claim.period)
-    return []
+    if card_id == "poverty":
+        return []
+    # any other rupee figure that grew by X% (GST, budgets, wages, scheme payouts...)
+    return real_growth_driver(claim)

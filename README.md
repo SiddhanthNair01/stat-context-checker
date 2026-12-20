@@ -143,6 +143,18 @@ Per-claim reasons use XGBoost's built-in SHAP values (`pred_contribs`), so the d
 
 **What I learned:** the small NLI model catches contradictions well but won't confirm numeric claims ("not settled" even for near-verbatim matches). I checked the label order on known examples, ruled that out, and added a rule: if NLI can't decide, every number matches and similarity is at least 0.6 → "likely supported". Joining PDF line-wraps before splitting raised contradiction confidence from about 0.7 to about 0.9.
 
+## Context cards and driver checks
+
+Each claim gets a **Background** section, so readers can judge the number themselves. The app puts related official figures next to the headline; it never decides which one is "the real story".
+
+**Context cards** (`assets/context_cards.json`): standard caveats and questions for 11 kinds of statistics (GDP, inflation, unemployment, poverty, industrial output, GST, fiscal deficit, trade, FDI, scheme coverage, budgets). One rule for every caveat: **it must be true whichever party is in power**; anything that only works as criticism of one side is rewritten as a neutral question.
+
+**Driver checks** (`src/drivers.py`) are calculated live from MoSPI's official data each time:
+
+| Claim | Example drivers (real output) |
+|---|---|
+| GDP grew 7.9% (Q2 FY27) | real 7.9% vs nominal 12.5% · GDP deflator 4.6% vs CPI 4.94% (close, so no distortion) · same quarter last year 8.1% (not a base effect) · GDP 7.9% vs GVA 7.8% · fastest: financial services 11.8%;
+
 ## What I'll build next
 
 - **Vague-claim detection:** a third class for quantitative claims with no figure

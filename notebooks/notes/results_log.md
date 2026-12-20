@@ -47,3 +47,9 @@
 - Bug caught: GVA returns one row per industry; the first row (agriculture, 2.1%) was used instead of "Total Gross Value Added". Fixed with pick_row (sector row if named, else total).
 - World Bank API: annual only; quarterly claims shown as context, not compared.
 - India's GDP base year changed to 2022-23 (Feb 2026): older articles may quote old-series growth rates -> context card in 8.5.
+
+## Phase 8.5 – context cards and drivers
+- 11 context cards (3 tests). Rule: every caveat true whichever party is in power.
+- MoSPI CPI (base 2024): rows include the inflation rate; keep only top-level rows (group is None). Base 2024 has no inflation for 2025 months -> inflation base-effect line skipped rather than mixing series.
+- MoSPI PLFS monthly: indicators 1 LFPR, 2 WPR, 3 UR; one indicator per call; state 99 = All India; age 1 = 15+, 2 = 15-29.
+- Live results: deflator 4.6% vs CPI 4.94% (Q2 FY27); youth unemployment 14.0% vs 4.7%; Oct->Nov 2026 unemployment fell with participation and WPR both rising (genuine improvement); GST +27.2% nominal = ~19.8% real.
