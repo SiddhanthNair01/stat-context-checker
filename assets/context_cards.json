@@ -1,0 +1,171 @@
+[
+  {
+    "id": "poverty",
+    "name": "Poverty",
+    "match": "poverty|below the poverty line|\\bbpl\\b",
+    "caveats": [
+      "Poverty numbers depend heavily on the poverty line chosen: the same survey gives very different counts at different lines.",
+      "International lines (such as the World Bank's) and national lines are not the same, so their numbers can't be compared directly.",
+      "Changes in how the household survey asks about spending can move poverty estimates on their own.",
+      "Counting people who 'moved out' of poverty says nothing about how far above the line they now are."
+    ],
+    "questions": [
+      "Which poverty line is used, and in which year's prices?",
+      "Is this a survey result or an estimate projected from older data?",
+      "Did the survey method change between the two years compared?"
+    ]
+  },
+  {
+    "id": "unemployment",
+    "name": "Unemployment",
+    "match": "unemploy|jobless|labou?r force|\\bplfs\\b",
+    "caveats": [
+      "The unemployment rate only counts people looking for work: it can fall because people stop looking.",
+      "Results differ by measure: usual status (over a year) vs current weekly status (last week).",
+      "Youth and urban unemployment are usually much higher than the overall rate.",
+      "Having work isn't the same as having good work: unpaid family work and casual work count as employed."
+    ],
+    "questions": [
+      "Which survey and which measure (usual status or current weekly status)?",
+      "What happened to labour force participation over the same period?",
+      "Is this for all ages, youth, urban, rural, men or women?"
+    ]
+  },
+  {
+    "id": "inflation",
+    "name": "Inflation",
+    "match": "inflation|\\bcpi\\b|consumer price|retail price|\\bwpi\\b|wholesale price",
+    "caveats": [
+      "Year-on-year inflation depends on last year's prices: a high base makes this year's figure look low, and vice versa.",
+      "Headline inflation averages many items: food and fuel can move very differently from the total.",
+      "The CPI base year was revised (2024 series), so compare carefully with older figures.",
+      "Low inflation means prices are rising slowly, not that they are falling."
+    ],
+    "questions": [
+      "Is this headline, food or core inflation?",
+      "Is it consumer (CPI) or wholesale (WPI) prices?",
+      "How do rural and urban inflation compare?"
+    ]
+  },
+  {
+    "id": "gdp_growth",
+    "name": "GDP / economic growth",
+    "match": "\\bgdp\\b|gross domestic product|economic growth|\\bgva\\b|gross value added",
+    "caveats": [
+      "Growth rates depend on the same period last year (base effect): a weak base makes growth look stronger.",
+      "Quarterly GDP figures are first estimates and are often revised later.",
+      "Total GDP growth is not income per person, and says nothing about how gains are shared.",
+      "India moved to a new GDP series (base year 2022-23) in February 2026, so older growth figures are not directly comparable."
+    ],
+    "questions": [
+      "Is this real (inflation-adjusted) or nominal growth?",
+      "Is this an official NSO estimate or a forecast by a bank, agency or ministry?",
+      "Which sectors drove it, and is it showing up in jobs and consumption?"
+    ]
+  },
+  {
+    "id": "industrial_production",
+    "name": "Industrial production (IIP)",
+    "match": "\\biip\\b|industrial (output|production)|factory output",
+    "caveats": [
+      "Monthly IIP swings a lot and is revised: one month is a weak signal on its own.",
+      "Base effects are strong in monthly data: compare with the same month in earlier years.",
+      "IIP covers registered industry and misses much of the informal sector."
+    ],
+    "questions": [
+      "Is this one month or a longer period?",
+      "Which parts grew: manufacturing, mining or electricity?",
+      "What was growth in the same month last year?"
+    ]
+  },
+  {
+    "id": "gst",
+    "name": "GST / tax collections",
+    "match": "\\bgst\\b|goods and services tax|tax collection|tax revenue|direct tax",
+    "caveats": [
+      "Collections are in rupees: part of the growth is just higher prices (inflation).",
+      "Gross and net collections (after refunds) can grow at very different rates.",
+      "Monthly collections jump around with festival seasons, deadlines and rate changes."
+    ],
+    "questions": [
+      "Is this gross or net (after refunds)?",
+      "What is the growth after removing inflation?",
+      "Is it one month or the year so far?"
+    ]
+  },
+  {
+    "id": "fiscal_deficit",
+    "name": "Fiscal deficit",
+    "match": "fiscal deficit|revenue deficit|\\bdeficit\\b|government borrowing",
+    "caveats": [
+      "Mid-year deficit figures are usually shown as a share of the full-year target, which depends on how the year's spending is timed.",
+      "The deficit as a % of GDP changes if GDP itself is revised.",
+      "A lower deficit can come from more revenue or from less spending, which mean very different things."
+    ],
+    "questions": [
+      "Is this the central government, a state, or both combined?",
+      "Is it a % of GDP or a % of the full-year target?",
+      "How does it compare with the same point last year?"
+    ]
+  },
+  {
+    "id": "trade",
+    "name": "Exports, imports and trade",
+    "match": "export|import|trade (deficit|surplus|balance)|merchandise",
+    "caveats": [
+      "Trade values are in dollars or rupees, so currency moves and global prices change them, not just volumes.",
+      "Merchandise (goods) and services trade often move differently.",
+      "Oil prices strongly affect India's import bill and trade deficit."
+    ],
+    "questions": [
+      "Is this goods, services or both?",
+      "Is it in dollars or rupees?",
+      "What was the figure in the same period last year?"
+    ]
+  },
+  {
+    "id": "fdi",
+    "name": "Foreign investment (FDI)",
+    "match": "\\bfdi\\b|foreign direct investment|foreign investment|\\bfpi\\b",
+    "caveats": [
+      "Gross FDI inflows and net FDI (after money taken back out) can differ a lot.",
+      "FDI and FPI (portfolio investment in shares and bonds) are different things.",
+      "A few large deals can make a single year look unusually high."
+    ],
+    "questions": [
+      "Is this gross or net?",
+      "Is it FDI or portfolio investment?",
+      "Was it driven by a few large deals?"
+    ]
+  },
+  {
+    "id": "scheme_coverage",
+    "name": "Government scheme coverage",
+    "match": "beneficiar|scheme|instal+ment|enrolled|enrolment|households covered|crore farmers",
+    "caveats": [
+      "Numbers registered or 'identified' are not the same as people who actually received the benefit.",
+      "Cumulative totals keep rising even if new enrolment has slowed.",
+      "Amounts transferred show money sent, not what it achieved."
+    ],
+    "questions": [
+      "Is this registered, eligible, or actually paid?",
+      "Is it a cumulative total or this year only?",
+      "How does it compare with the number meant to be covered?"
+    ]
+  },
+  {
+    "id": "budget",
+    "name": "Budget allocations and spending",
+    "match": "budget|allocation|outlay|spending on|expenditure on",
+    "caveats": [
+      "Budget figures are allocations: actual spending is often different.",
+      "An increase in rupees may be small or even negative after inflation.",
+      "A big percentage increase on a small base can still be a small amount."
+    ],
+    "questions": [
+      "Is this the budget estimate, revised estimate or actual spending?",
+      "What is the change after inflation?",
+      "What share of total spending is it?"
+    ]
+  }
+]
