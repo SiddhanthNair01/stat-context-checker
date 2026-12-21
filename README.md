@@ -155,6 +155,24 @@ Each claim gets a **Background** section, so readers can judge the number themse
 |---|---|
 | GDP grew 7.9% (Q2 FY27) | real 7.9% vs nominal 12.5% · GDP deflator 4.6% vs CPI 4.94% (close, so no distortion) · same quarter last year 8.1% (not a base effect) · GDP 7.9% vs GVA 7.8% · fastest: financial services 11.8%;
 
+## Charts and screenshots (computer vision)
+
+Users can upload an **image** instead of a link (`src/charts.py`). One Gemini vision call classifies it and reads it into a structured schema:
+- **Screenshot** of an article, post or message → all text copied out exactly, then sent through the normal claim pipeline.
+- **Chart** → chart type, y-axis range, values, dual axis, 3D, uneven time gaps and source line, then rule-based checks:
+
+| Check | How |
+|---|---|
+| Truncated y-axis | Tufte's **lie factor** for bar charts = change as drawn ÷ real change; flagged above 1.5 (bars of 92 vs 96 on an axis starting at 90 → lie factor 2.88) |
+| Dual y-axes | where the lines cross is set by the chart maker |
+| 3D effect | distorts the size of bars and slices |
+| Uneven time gaps | e.g. 2004, 2014, 2020 spaced evenly |
+| No source | no data source printed |
+
+Line charts aren't flagged for a non-zero axis: a line shows change, not size, so it doesn't need to start at zero.
+
+**Evaluation:** 100% on all five checks across **22 synthetic test charts** with known answers (`data/gold/charts/`). Synthetic charts are clean, so this shows the logic works; accuracy on messy real-world images hasn't been measured yet.
+
 ## What I'll build next
 
 - **Vague-claim detection:** a third class for quantitative claims with no figure

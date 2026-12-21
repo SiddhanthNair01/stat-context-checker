@@ -53,3 +53,8 @@
 - MoSPI CPI (base 2024): rows include the inflation rate; keep only top-level rows (group is None). Base 2024 has no inflation for 2025 months -> inflation base-effect line skipped rather than mixing series.
 - MoSPI PLFS monthly: indicators 1 LFPR, 2 WPR, 3 UR; one indicator per call; state 99 = All India; age 1 = 15+, 2 = 15-29.
 - Live results: deflator 4.6% vs CPI 4.94% (Q2 FY27); youth unemployment 14.0% vs 4.7%; Oct->Nov 2026 unemployment fell with participation and WPR both rising (genuine improvement); GST +27.2% nominal = ~19.8% real.
+
+## Phase 9 – charts and screenshots
+- One Gemini vision call (ImageReading: kind + text + optional ChartReading) handles both screenshots and charts.
+- Checkpoint hit: y-axis from 90, bars 92 vs 96 -> lie factor 2.88, truncated-axis flag.
+- 22 synthetic labelled charts: 100% on truncated, dual axis, 3D, uneven x, source. Synthetic = clean; real-world accuracy still to measure (real screenshots stay in data/raw, not committed).
