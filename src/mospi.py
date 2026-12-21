@@ -32,10 +32,17 @@ SECTORS = [
 ]
 
 
+# groups of sectors that MoSPI doesn't publish as a single row
+AGGREGATES = r"primary|secondary|tertiary|industr|services sector|sector"
+
+
 def pick_row(rows, year, quarter, metric):
-    """The sector's row if the claim names a sector, else the total (or only) row."""
+    """The sector's row if the claim names a sector, the total if it's about all of GVA,
+    and None if it's about a group of sectors MoSPI doesn't publish (e.g. 'secondary sector')."""
     rows = [r for r in rows if r.get("year") == year and r.get("quarter") == quarter]
     sector = next((name for pattern, name in SECTORS if re.search(pattern, metric, re.I)), None)
+    if sector is None and re.search(AGGREGATES, metric, re.I):
+        return None
     for r in rows:
         industry = r.get("industry")
         if sector:

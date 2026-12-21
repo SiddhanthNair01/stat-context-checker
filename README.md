@@ -4,7 +4,29 @@ Flags statistics in news and reports that are missing context
 Work In Progress
 
 
+## The app
 
+![Stat Context Checker](assets/app_screenshot.png)
+
+Paste a **news link, text, a PDF or a screenshot**. The app finds every statistic, checks it against official data, and shows what a reader should know:
+
+- 🟢 **Verified:** matches official data (MoSPI / World Bank) or the source, with enough context
+- 🟠 **Missing context:** may be right, but key context is missing (no starting value, period, source…)
+- 🔴 **Doesn't match the data:** differs from the official figure or the source
+- ⚪ **Can't verify:** not enough information to check
+
+Each claim opens to show the official-data check, red flags with questions to ask, live "what's behind the number" figures, background caveats, and a context-risk hint.
+
+**Example** (Business Today, GDP Q2 FY27): 15 claims → 5 match MoSPI exactly, 8 lack context that official data can't fill (half-year figures, sector groups), and **2 don't match**: the article's current-price growth for mining (22.3%) and electricity (9.7%) differ from MoSPI's (17.8% and 12.5%).
+
+**Run it locally**
+
+```bash
+pip install -r requirements.txt
+streamlit run app.py
+```
+
+Needs a `GEMINI_API_KEY` in `.env` (see `.env.example`).
 
 ## Data
 
