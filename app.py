@@ -182,7 +182,11 @@ if st.button("Check statistics", type="primary", disabled=not ready):
 
     if image:
         with st.spinner("Reading the image..."):
-            reading = cached_image(image.getvalue(), guess_mime(image.name))
+            try:
+                reading = cached_image(image.getvalue(), guess_mime(image.name))
+            except Exception as e:
+                st.error(str(e) if isinstance(e, ValueError) else "Couldn't read this image. Please try again.")
+                st.stop()
         left, right = st.columns([1, 1])
         left.image(image, use_container_width=True)
         with right:

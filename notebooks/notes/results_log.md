@@ -58,3 +58,4 @@
 - One Gemini vision call (ImageReading: kind + text + optional ChartReading) handles both screenshots and charts.
 - Checkpoint hit: y-axis from 90, bars 92 vs 96 -> lie factor 2.88, truncated-axis flag.
 - 22 synthetic labelled charts: 100% on truncated, dual axis, 3D, uneven x, source. Synthetic = clean; real-world accuracy still to measure (real screenshots stay in data/raw, not committed).
+- Misviz (48 sampled, 47 scored): v1 truncated recall 8% (chart_type "horizontal bar"/"column" never matched "bar"), uneven precision 42% (Gemini's yes/no). v2: any bar/column counts as bar, value-axis clarified for horizontal bars, uneven computed from tick labels, None answers raise and retry. v2: dual 100/89, 3D 100/83, uneven 83/45, truncated 67/33 (bars only 50% recall; 4 of 8 misses are line charts, skipped by design). Synthetic still 100%.

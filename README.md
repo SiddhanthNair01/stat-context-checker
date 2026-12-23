@@ -193,7 +193,18 @@ Users can upload an **image** instead of a link (`src/charts.py`). One Gemini vi
 
 Line charts aren't flagged for a non-zero axis: a line shows change, not size, so it doesn't need to start at zero.
 
-**Evaluation:** 100% on all five checks across **22 synthetic test charts** with known answers (`data/gold/charts/`). Synthetic charts are clean, so this shows the logic works; accuracy on messy real-world images hasn't been measured yet.
+**Evaluation**
+- **Synthetic** (22 generated charts with known answers): 100% on all five checks. This shows the logic works.
+- **Real world:** 47 charts sampled from **Misviz** (Tonglet et al., 2025), a research dataset of real web charts labelled by experts for misleading design:
+
+| Check | Precision | Recall |
+|---|---|---|
+| Dual axis | 100% | 89% |
+| 3D effect | 100% | 83% |
+| Uneven tick intervals | 83% | 45% |
+| Truncated axis | 67% | 33% (bar charts only: 50%) |
+
+**What I learned:** the first real-world run caught only 8% of truncated axes. Gemini called bars "horizontal bar" or "column", and my code only accepted "bar". Asking Gemini "are the intervals uneven?" was close to guessing (42% precision), so the app now **calculates** it from the tick labels Gemini reads (2004, 2014, 2020 → unequal steps), which raised precision to 83%. Line charts aren't flagged as truncated by design, because a line shows change, not size; they get a gentler note instead. Misviz images aren't included in this repo (not our copyright).
 
 ## What I'll build next
 
