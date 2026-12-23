@@ -48,8 +48,8 @@ class Claim(BaseModel):
     sentence: str
     metric: str                           # what is measured, e.g. "extreme poverty rate"
     value: str                            # the headline number as written
-    base_value: Optional[str]             # starting value, if stated
     change: Optional[str]                 # the growth or change, if stated, e.g. "7.8%" or "-5.2%"
+    base_value: Optional[str]             # starting value, if stated
     period: Optional[str]                 # e.g. "2011 to 2023"
     unit: Optional[str]                   # %, Rs crore, people...
     definition: Optional[str]             # threshold or definition, e.g. "$3/day 2021 PPP"
@@ -57,6 +57,8 @@ class Claim(BaseModel):
     causal_claim: Optional[str]           # who or what is credited, if anyone
     percent_change_only: bool             # a % change with no absolute numbers
     money_nominal_or_real: Optional[str]  # "nominal", "real", or null if unclear
+    period_from_article: Optional[str] = None  # the period the article makes clear (used for official-data checks)
+    is_estimate: bool = False                  # a forecast, projection or estimate, not a measured figure
 
 
 PROMPT = """You extract statistical claims from news. For each claim, fill the schema
@@ -64,7 +66,17 @@ using ONLY information stated in the claim or the article context. Use null when
 something is not stated. Never guess or add outside knowledge.
 - value: the level the number ends at (e.g. "Rs 74.03 lakh crore"); if only a rate is given, the rate.
 - change: the growth or change stated (e.g. "7.8%", "-5.2%"), or null.
-- period: if the sentence doesn't say, but the article clearly states it, use the article's period.
+- base_value: the comparison point the sentence gives: an earlier value ("from Rs 68.67 lakh crore")
+  OR an earlier rate it is compared with ("compared with 9.2% in the previous quarter"). Null if none.
+- period: the time period as stated IN THE SENTENCE itself; null if the sentence doesn't say.
+- period_from_article: the period the article makes clear for this figure, even if the sentence doesn't.
+- cited_source: who produced the number. If the sentence doesn't say but the article clearly
+  attributes its data (e.g. "according to MoSPI data released on Monday"), use that. Null for
+  numbers whose origin isn't given anywhere: estimates, unnamed reports, anonymous sources.
+- causal_claim: only when the text credits a policy, scheme, government, person or organisation
+  for the change. Neutral explanations (weather, prices, demand) are not causal claims: use null.
+- is_estimate: true if the figure is a forecast, projection, expectation, consensus or someone's
+  estimate rather than a measured, published figure.
 - claim_id: the [number] of the claim the record comes from. One claim can give several records."""
 
 
@@ -89,6 +101,7 @@ def structure_claims(claims: list[str], article_text: str) -> list[Claim]:
             r.sentence = claims[r.claim_id]  # put back the exact original sentence
             kept.append(r)
     return kept
+
 
 def value_is_grounded(claim: Claim) -> bool:
     """Hallucination guard: every number in Gemini's value and change must appear in the sentence."""

@@ -12,16 +12,18 @@ from src.scorer import score_claim
 from src.structure import drop_date_only, sentences, structure_claims
 from src.verify import verify_claims
 
-# Flags that mean "context is missing" (vague wording and extraction problems don't count)
-CONTEXT_FLAGS = {"no_base_value", "no_period", "no_source", "no_definition",
-                 "nominal_money", "causal_credit"}
+# How flags map to verdicts (derived from the 100 hand-labelled gold claims)
+CONTEXT_FLAGS = {"no_base_value", "no_period", "no_definition", "causal_credit"}
+UNCHECKABLE = {"no_source"}
+FRAMING = {"calculation_error"}
 
 # The same four labels as the hand-labelled gold set, so the app can be evaluated against it
 VERDICTS = {
-    "Verified": "Matches official data or the source, with enough context.",
-    "Missing context": "The number may be right, but key context is missing.",
-    "Misleading framing": "The number doesn't match official data or the source.",
-    "Can't verify": "Not enough information to check this claim.",
+    "Verified": "The claim gives its context: a starting point, a period and a source.",
+    "Missing context": "Key context is missing, such as the starting point or period, or credit is claimed for a change.",
+    "Misleading framing": "The numbers don't add up or don't match official data or the source, "
+                          "or emotive wording frames a number that lacks context.",
+    "Can't verify": "No source is given, or it's an estimate or forecast rather than a measured figure.",
 }
 
 
@@ -38,20 +40,18 @@ def official_check(record):
 
 
 def verdict_for(flag_codes: set, official, source) -> str:
-    source_verdict = (source or {}).get("verdict", "")
-    if (official and official["status"] == "differs") or source_verdict == "contradicted":
+    """Rules derived from the gold labels (see README: Verdict definitions)."""
+    if ((official and official["status"] == "differs")
+            or (source or {}).get("verdict") == "contradicted"
+            or flag_codes & FRAMING):
         return "Misleading framing"
-    missing = flag_codes & CONTEXT_FLAGS
-    confirmed = (official and official["status"] == "matches") or source_verdict.startswith(
-        ("supported", "likely supported"))
-    if confirmed:
-        # official data pins down the period, source and comparison, so those flags are answered
-        if official and official["status"] == "matches":
-            missing = missing - {"no_base_value", "no_period", "no_source", "no_definition"}
-        return "Verified" if len(missing) <= 1 else "Missing context"
-    if len(missing) >= 2:
+    if "vague_language" in flag_codes and flag_codes & CONTEXT_FLAGS:
+        return "Misleading framing"
+    if flag_codes & UNCHECKABLE:
+        return "Can't verify"
+    if flag_codes & (CONTEXT_FLAGS | {"vague_language"}):
         return "Missing context"
-    return "Can't verify"
+    return "Verified"
 
 
 def analyse(article_text: str, source_text: str | None = None, max_claims: int = 15) -> list[dict]:
@@ -62,6 +62,8 @@ def analyse(article_text: str, source_text: str | None = None, max_claims: int =
         return []
 
     records = structure_claims(claim_sentences, article_text)
+    # if the article names a source anywhere, measured figures in it count as sourced
+    article_has_source = any(r.cited_source for r in records)
     by_sentence = defaultdict(list)
     for r in records:
         by_sentence[r.sentence].append(r)
@@ -77,13 +79,18 @@ def analyse(article_text: str, source_text: str | None = None, max_claims: int =
         source = source_checks.get(sentence)
         figures = []
         for r in recs:
-            flags = check(r)
-            official = official_check(r)
+            flags = check(r)  # flags judge the sentence as written
+            if article_has_source and not r.is_estimate:
+                flags = [f for f in flags if f.code != "no_source"]
+            # official checks and drivers use the article's reporting period first
+            # (a sentence's own period can be the comparison period, e.g. "against Q2 of FY 2025-26")
+            r_ctx = r.model_copy(update={"period": r.period_from_article or r.period})
+            official = None if r.is_estimate else official_check(r_ctx)  # don't check forecasts
             figures.append({
                 "record": r,
                 "flags": flags,
                 "official": official,
-                "drivers": drivers_for(r),
+                "drivers": drivers_for(r_ctx),
                 "background": background(r),
                 "verdict": verdict_for({f.code for f in flags}, official, source),
             })

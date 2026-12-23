@@ -32,6 +32,8 @@ def text_from_url(url: str) -> dict:
     text = trafilatura.extract(html, include_tables=True, include_comments=False)
     if not text:
         raise ValueError("No article text found (paywall or JavaScript-only page?).")
+    if len(text) < 300 or re.search(r"checking your browser|enable javascript|security check|"r"are you a robot|access denied|captcha", text[:600], re.I):
+        raise ValueError("This site blocked automatic reading (it showed a browser security check). ""Copy the article text and use 'Paste text' instead.")
     meta = trafilatura.extract_metadata(html)
     return {
         "text": text,

@@ -206,6 +206,30 @@ Line charts aren't flagged for a non-zero axis: a line shows change, not size, s
 
 **What I learned:** the first real-world run caught only 8% of truncated axes. Gemini called bars "horizontal bar" or "column", and my code only accepted "bar". Asking Gemini "are the intervals uneven?" was close to guessing (42% precision), so the app now **calculates** it from the tick labels Gemini reads (2004, 2014, 2020 → unequal steps), which raised precision to 83%. Line charts aren't flagged as truncated by design, because a line shows change, not size; they get a gentler note instead. Misviz images aren't included in this repo (not our copyright).
 
+
+## Evaluation against hand labels
+
+I labelled **100 claims from 15 Indian news articles** (`data/gold/gold_claims.csv`): whether each gives a starting value, a period and a source, its red flags, and a verdict. `notebooks/eval_gold.py` runs the full app pipeline on each article and compares.
+
+**Verdict definitions** (derived from my labels: 38 of the 39 claims with no red flags were Verified):
+- 🟢 **Verified:** no context missing (starting point, period, source all given)
+- 🟠 **Missing context:** no starting point or period, an undefined metric, or credit claimed for a change
+- 🔴 **Misleading framing:** numbers don't add up (the app recomputes % changes), don't match official data or the source, or emotive wording on top of missing context
+- ⚪ **Can't verify:** no source anywhere in the article
+
+| Metric | Result |
+|---|---|
+| Claims found | 88/92 on readable articles (**96%**); 1 site (8 claims) blocks automated reading |
+| Verdict agreement with my labels | **55%** (first run: 32%) |
+| Flag agreement: source / period / base value | 88% / 85% / 61% |
+| Agreement ceiling if every flag matched mine | 77% |
+
+**What moved it from 32% to 55%:** the app's flags measured different things from my labels. It looked for a source only in the sentence (I counted the article's attribution), counted only earlier *levels* as a starting point (I also counted earlier *rates*), and treated official-data matches as automatically verified. Each fix came from reading the disagreements.
+
+**Caveat:** these rules were tuned on the same 100 claims, so 55% is optimistic. The remaining gap is mostly judgement calls (apples-to-oranges comparisons, gross vs net figures) that rules can't capture, plus base-value detection (61%).
+
+**Also caught:** a calculation error in a news article ("920.72 → 894.22 lakh hectares, a decline of 26.50%" is really −2.9%), and two current-price growth figures that differ from MoSPI's data.
+
 ## What I'll build next
 
 - **Vague-claim detection:** a third class for quantitative claims with no figure

@@ -59,3 +59,18 @@
 - Checkpoint hit: y-axis from 90, bars 92 vs 96 -> lie factor 2.88, truncated-axis flag.
 - 22 synthetic labelled charts: 100% on truncated, dual axis, 3D, uneven x, source. Synthetic = clean; real-world accuracy still to measure (real screenshots stay in data/raw, not committed).
 - Misviz (48 sampled, 47 scored): v1 truncated recall 8% (chart_type "horizontal bar"/"column" never matched "bar"), uneven precision 42% (Gemini's yes/no). v2: any bar/column counts as bar, value-axis clarified for horizontal bars, uneven computed from tick labels, None answers raise and retry. v2: dual 100/89, 3D 100/83, uneven 83/45, truncated 67/33 (bars only 50% recall; 4 of 8 misses are line charts, skipped by design). Synthetic still 100%.
+
+## Phase 10 – Streamlit app
+- app.py: 4 inputs (link, text, PDF, image), optional source PDF, example button, About, 10 runs/session limit, st.cache_data (1 day), friendly errors.
+- src/pipeline.py: find_claims -> drop_date_only -> structure_claims -> per figure: red flags, official check (MoSPI then World Bank), drivers, context card -> source check -> score -> sentence verdict = most serious figure.
+- First real run (Business Today GDP): 15 claims. Bugs fixed: sector groups (primary/secondary/tertiary) fell back to total GVA -> false "doesn't match"; Gemini "null" strings shown as values; chart-only images ran claim analysis on axis labels; read_image returning None crashed.
+- Caught: the article's current-price growth for mining (22.3%) and electricity (9.7%) differs from MoSPI's (17.8%, 12.5%).
+- Display label "Doesn't match the data" instead of "Misleading framing" (internal label kept for evaluation).
+
+## Phase 11 – evaluation on gold set
+- Run 1: coverage 88/100, agreement 32%. App "Verified" required official confirmation; my "Verified" = context complete. Source flag 36% (sentence-only vs article-level).
+- Derived verdict rules from my labels (no flags -> Verified 38/39). Ceiling with perfect flags: 77%.
+- Run 2: 38%. New fields (period_from_article, is_estimate), base = earlier level OR rate, GDP/GVA removed from definition flag, MONEY = ₹/Rs/$ only, causal = policy/person/org only, calculation check. "Can't verify" overpredicted (estimate flag, per-claim source).
+- Run 3: 55%. Article-level source, estimate -> CV only without source, no official check for estimates, official checks use the article period, time words count as period. Flags: source 88, period 85, base 61.
+- ThePrint shows a bot check -> app now says "site blocked, use Paste text". Coverage 88/92 readable (96%).
+- Caveat: tuned on the gold set -> optimistic. A fresh hold-out set gives the fair number.
