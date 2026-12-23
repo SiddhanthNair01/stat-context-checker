@@ -230,6 +230,17 @@ I labelled **100 claims from 15 Indian news articles** (`data/gold/gold_claims.c
 
 **Also caught:** a calculation error in a news article ("920.72 → 894.22 lakh hectares, a decline of 26.50%" is really −2.9%), and two current-price growth figures that differ from MoSPI's data.
 
+### Hold-out test
+To check that the rules weren't just fitted to the 100 labelled claims, I hand-labelled 30 new claims from 5 articles I hadn't used before (inflation, jobs, trade, fiscal deficit), without running the app first.
+
+| | Tuning set (100 claims) | Hold-out (30 claims) |
+|---|---|---|
+| Coverage | 96% of readable claims | 100% |
+| Verdict agreement | 55% | 47% |
+| Source flag agreement | 88% | 97% |
+
+The app is stricter than my labels: when it says **Verified**, I agree 86% of the time, but it often marks claims "Missing context" that I accepted. With only 30 claims, the hold-out figure is rough (about ±18 points).
+
 ## What I'll build next
 
 - **Vague-claim detection:** a third class for quantitative claims with no figure

@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import sys
 import time
 from difflib import SequenceMatcher
 
@@ -12,8 +13,13 @@ import pandas as pd
 from src.extract import text_from_url
 from src.pipeline import analyse
 
-GOLD = "data/gold/gold_claims.csv"
-CACHE = "data/raw/gold_eval/"
+# usage: python -m notebooks.eval_gold [labelled file]   (default: the 100-claim gold set)
+if len(sys.argv) > 1:
+    GOLD = sys.argv[1]
+    STEM = os.path.splitext(os.path.basename(GOLD))[0]          # e.g. "holdout_claims"
+    CACHE, OUT = f"data/raw/{STEM}_eval/", f"data/gold/{STEM}_eval.csv"
+else:
+    GOLD, CACHE, OUT = "data/gold/gold_claims.csv", "data/raw/gold_eval/", "data/gold/gold_eval.csv"
 LABELS = ["Verified", "Missing context", "Misleading framing", "Can't verify"]
 # gold yes/no columns -> the app flag that means "missing"
 FLAG_COLS = {"has_base_value": "no_base_value", "has_period": "no_period", "has_source": "no_source"}
@@ -83,7 +89,7 @@ for i, url in enumerate(gold["url"].unique(), 1):
         rows.append(row)
 
 df = pd.DataFrame(rows)
-df.to_csv("data/gold/gold_eval.csv", index=False, encoding="utf-8-sig")
+df.to_csv(OUT, index=False, encoding="utf-8-sig")
 
 found = df[df["found"]]
 readable = df[~df["blocked"]]

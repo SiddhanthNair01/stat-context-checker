@@ -74,3 +74,9 @@
 - Run 3: 55%. Article-level source, estimate -> CV only without source, no official check for estimates, official checks use the article period, time words count as period. Flags: source 88, period 85, base 61.
 - ThePrint shows a bot check -> app now says "site blocked, use Paste text". Coverage 88/92 readable (96%).
 - Caveat: tuned on the gold set -> optimistic. A fresh hold-out set gives the fair number.
+
+## Hold-out test (30 unseen claims, 5 new articles)
+- Labelled blind by me before running the app; rules not changed afterwards
+- Coverage 30/30 (100%); verdict agreement 47% (vs 55% on the 100-claim tuning set)
+- When the app says Verified, I agree 86% of the time; the app is stricter than me (11 of my 24 Verified -> Missing context)
+- Flag agreement: source 97%, period 73%, base value 70%
