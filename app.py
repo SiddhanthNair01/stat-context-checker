@@ -88,6 +88,12 @@ def show_result(r):
             st.markdown("_Questions to ask:_ " + " · ".join(bg["questions"]))
         st.divider()
 
+    if r.get("sceptic"):
+        st.markdown("**🧐 A sceptic might ask**")
+        for q in r["sceptic"]:
+            st.markdown(f"- {q}")
+        st.caption("Questions written by AI to prompt your own checking; they are not findings.")
+
     if r["source"]:
         s = r["source"]
         st.markdown(f"**Source report check:** {s['verdict']} (similarity {s['similarity']})")
@@ -127,6 +133,7 @@ with st.expander("About: how it works and its limits"):
 4. **Red flags**: missing starting value, period, source, definition; money not adjusted for inflation; credit claimed for a change; a share that doesn't say what it is a share of, or shares by count mixed with shares by value.
 5. **Background**: standard caveats, questions to ask, and live figures from the same period.
 6. **For scale**: big money figures shown against India's GDP or total trade (World Bank), per year if spread over several years.
+7. **A sceptic might ask**: for every claim, even verified ones, neutral questions written by AI (questions only: no answers, no new numbers).
 
 **Limits:** official data covers GDP, GVA, inflation, unemployment and poverty only; claims about other topics get flags and background, not a data check. Models make mistakes: always read the source.
 Every caveat is written to be true whichever party is in power. The app confirms good news as readily as it flags missing context.

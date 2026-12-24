@@ -45,7 +45,7 @@ def article_results(url: str) -> list[dict]:
     text = text_from_url(url)["text"]
     for attempt in range(3):
         try:
-            results = analyse(text, max_claims=80)
+            results = analyse(text, max_claims=80, ask_sceptic=False)  # verdicts only
             break
         except Exception as e:
             print(f"   {e.__class__.__name__}, retrying in 30s")

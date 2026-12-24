@@ -9,6 +9,7 @@ from src.mospi import check_against_mospi
 from src.official_data import check_against_world_bank
 from src.red_flags import Flag, check, mixed_shares, share_basis
 from src.scale import scale_note
+from src.sceptic import sceptic_questions
 from src.scorer import score_claim
 from src.structure import drop_date_only, sentences, structure_claims
 from src.verify import verify_claims
@@ -55,7 +56,8 @@ def verdict_for(flag_codes: set, official, source) -> str:
     return "Verified"
 
 
-def analyse(article_text: str, source_text: str | None = None, max_claims: int = 15) -> list[dict]:
+def analyse(article_text: str, source_text: str | None = None, max_claims: int = 15,
+            ask_sceptic: bool = True) -> list[dict]:
     """Every statistical claim in the text, with its records, checks, flags, score and background."""
     found = [c["sentence"] for c in find_claims(sentences(article_text))]
     claim_sentences = drop_date_only(found)[:max_claims]
@@ -119,4 +121,13 @@ def analyse(article_text: str, source_text: str | None = None, max_claims: int =
             "score": score_claim(sentence, recs) if recs else None,
             "verdict": overall,
         })
+    # one extra Gemini call: neutral questions under each claim (skipped if it fails)
+    questions = {}
+    if ask_sceptic:
+        try:
+            questions = sceptic_questions(results)
+        except Exception:
+            questions = {}
+    for i, r in enumerate(results):
+        r["sceptic"] = questions.get(i, [])
     return results

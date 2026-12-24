@@ -96,3 +96,10 @@
 - Test: "$500 bn of US goods over five years" -> about $100 bn a year, 10.5% of India's total imports (2025); Rs 9.54 lakh crore fiscal deficit -> 2.8% of GDP
 - Fix: targets, pledges and stated plans now count as estimates (the $500 bn intention was wrongly Verified; now Can't verify)
 - Gold re-run: agreement 57% (was 56%); 27 tests pass
+
+## Phase 12.5c: "A sceptic might ask" (25 Dec)
+- One extra Gemini call per article writes up to 2 neutral questions under each claim (verified ones too: accurate numbers can still be framed)
+- Guardrails in code: questions must end in "?", stay under 25 words, and contain no number that isn't in the claim; captioned as AI-written prompts, not findings; skipped if the call fails
+- eval_gold.py skips the call (verdicts unchanged; gold stays 57%)
+- CEPA/trade test questions: "share of trade value?" (97.77% of lines), "eliminated vs merely reduced?" (84%), "new money or redirected? loans vs grants?" (EUR 500 m), "legally binding or projections?" ($500 bn)
+- 30 tests pass
