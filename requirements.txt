@@ -1,20 +1,30 @@
-streamlit
-google-genai
+# CPU-only PyTorch: the cloud server has no GPU, and the default Linux torch is a 2 GB+ GPU build
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# app
+streamlit==1.67.0
+google-genai==3.6.1
 python-dotenv
-pydantic
+pydantic==2.14.4
 requests
-pandas
-trafilatura
-pdfplumber
-pytest
+pandas==3.1.1
+trafilatura==2.4.0
+pdfplumber==0.11.11
 pysocks
-transformers
-torch
-spacy
+
+# models
+torch==2.15.0
+transformers==5.27.1
+sentence-transformers==6.3.0
+spacy==3.8.21
 en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl
-xgboost
-shap
-scikit-learn
-sentence-transformers
-wbgapi
-mcp
+xgboost==3.4.1
+shap==0.54.1
+scikit-learn==1.10.0
+
+# official data
+wbgapi==1.0.14
+mcp==2.3.0
+
+# tests (local only)
+pytest
