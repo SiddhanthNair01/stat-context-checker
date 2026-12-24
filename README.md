@@ -1,4 +1,9 @@
 # stat-context-checker
+
+[![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://stat-context-checker.streamlit.app/)
+
+**Try it live:** https://stat-context-checker.streamlit.app/
+
 Flags statistics in news and reports that are missing context
 
 Work In Progress
@@ -240,6 +245,9 @@ To check that the rules weren't just fitted to the 100 labelled claims, I hand-l
 | Source flag agreement | 88% | 97% |
 
 The app is stricter than my labels: when it says **Verified**, I agree 86% of the time, but it often marks claims "Missing context" that I accepted. With only 30 claims, the hold-out figure is rough (about ±18 points).
+
+## Deployment
+The app runs on Streamlit Community Cloud (free tier, Python 3.13). `requirements.txt` pins the main package versions and installs the CPU-only build of PyTorch, since the server has no GPU. The Gemini key is stored in the app's secret settings, never in the repo. If the app hasn't been used for a while, it may need a minute to wake up and load the models; after that, a full article takes about 20–30 seconds and a chart about 6 seconds, and repeat runs come from a one-day cache.
 
 ## What I'll build next
 

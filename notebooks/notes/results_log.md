@@ -80,3 +80,7 @@
 - Coverage 30/30 (100%); verdict agreement 47% (vs 55% on the 100-claim tuning set)
 - When the app says Verified, I agree 86% of the time; the app is stricter than me (11 of my 24 Verified -> Missing context)
 - Flag agreement: source 97%, period 73%, base value 70%
+
+## Phase 12: deployed (24 Dec)
+- Live at https://stat-context-checker.streamlit.app/ (Streamlit Community Cloud, Python 3.13, CPU-only torch)
+- Live checks: example article OK; test text in 22 s (calculation error caught); truncated chart in 6 s (lie factor 2.88); cached re-run instant
