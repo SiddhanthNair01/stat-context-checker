@@ -84,3 +84,9 @@
 ## Phase 12: deployed (24 Dec)
 - Live at https://stat-context-checker.streamlit.app/ (Streamlit Community Cloud, Python 3.13, CPU-only torch)
 - Live checks: example article OK; test text in 22 s (calculation error caught); truncated chart in 6 s (lie factor 2.88); cached re-run instant
+
+## Phase 12.5a: denominator flags (24 Dec)
+- New flags: unclear_share (a share with no "of what") and mixed_share (an article mixes shares by count, e.g. tariff lines, with shares by value, e.g. trade value)
+- Fix: "about"/"nearly"/"around" no longer counts as an estimate
+- Canada CEPA test text: the 97.77%-of-tariff-lines claim gets the mixed_share question; the sentence giving both bases (84% of lines, 96.6% of value) doesn't
+- Gold set re-run: agreement 56% (was 55%), coverage 96/100; 24 tests pass

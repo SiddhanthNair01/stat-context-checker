@@ -7,13 +7,13 @@ from src.context import background
 from src.drivers import drivers_for
 from src.mospi import check_against_mospi
 from src.official_data import check_against_world_bank
-from src.red_flags import check
+from src.red_flags import Flag, check, mixed_shares, share_basis
 from src.scorer import score_claim
 from src.structure import drop_date_only, sentences, structure_claims
 from src.verify import verify_claims
 
 # How flags map to verdicts (derived from the 100 hand-labelled gold claims)
-CONTEXT_FLAGS = {"no_base_value", "no_period", "no_definition", "causal_credit"}
+CONTEXT_FLAGS = {"no_base_value", "no_period", "no_definition", "causal_credit", "unclear_share", "mixed_share"}
 UNCHECKABLE = {"no_source"}
 FRAMING = {"calculation_error"}
 
@@ -64,6 +64,8 @@ def analyse(article_text: str, source_text: str | None = None, max_claims: int =
     records = structure_claims(claim_sentences, article_text)
     # if the article names a source anywhere, measured figures in it count as sourced
     article_has_source = any(r.cited_source for r in records)
+    # shares by count (tariff lines) and by value (trade value) side by side are easy to confuse
+    article_mixes_shares = mixed_shares(records)
     by_sentence = defaultdict(list)
     for r in records:
         by_sentence[r.sentence].append(r)
@@ -82,6 +84,13 @@ def analyse(article_text: str, source_text: str | None = None, max_claims: int =
             flags = check(r)  # flags judge the sentence as written
             if article_has_source and not r.is_estimate:
                 flags = [f for f in flags if f.code != "no_source"]
+            # flag a share when the article mixes bases, unless this sentence itself gives both
+            if (article_mixes_shares and r.is_share and share_basis(r.share_of)
+                    and not mixed_shares(recs)):
+                flags.append(Flag("mixed_share",
+                                  f"This share is of {r.share_of}; the article also gives shares "
+                                  "measured a different way (by count vs by value).",
+                                  "Are these percentages measuring the same thing?"))
             # official checks and drivers use the article's reporting period first
             # (a sentence's own period can be the comparison period, e.g. "against Q2 of FY 2025-26")
             r_ctx = r.model_copy(update={"period": r.period_from_article or r.period})

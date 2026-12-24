@@ -14,6 +14,9 @@ PERIOD_WORDS = re.compile(
     r"\b(jan(uary)?|feb(ruary)?|march|april|may|june|july|aug(ust)?|sept?(ember)?|oct(ober)?|nov(ember)?|dec(ember)?)\b|"
     r"year-on-year|y-o-y|\byoy\b|year ago|last year|previous year|this year|the month|annual|monthly|"
     r"fiscal|financial year", re.I)
+# shares measured by count (how many items) vs by value (how much money)
+SHARE_BY_COUNT = re.compile(r"line|item|product|good|categor|number|count", re.I)
+SHARE_BY_VALUE = re.compile(r"value|worth|\$|₹|rs\.?|rupee|dollar", re.I)
 UNITS = {"lakh crore": 1e12, "crore": 1e7, "lakh": 1e5, "billion": 1e9, "million": 1e6, "trillion": 1e12}
 
 
@@ -96,9 +99,31 @@ def check(c: Claim) -> list[Flag]:
                           f"The stated change ({c.change}) doesn't match going from {c.base_value} to {c.value}.",
                           "Which number is right?"))
 
-    # 10. Gemini's number isn't in the sentence
+    # 10. A share that doesn't say what it is a share of ("97.77%" of lines, or of trade value?)
+    if c.is_share and not c.share_of:
+        flags.append(Flag("unclear_share", "The percentage doesn't say what it is a share of.",
+                          "Share of what: the number of items, or their value?"))
+
+    # 11. Gemini's number isn't in the sentence
     if not value_is_grounded(c):
         flags.append(Flag("ungrounded_value", "The extracted number isn't in the sentence.",
                           "Check the extraction manually."))
 
     return flags
+
+
+def share_basis(share_of):
+    """'tariff lines' -> 'count';  'trade value' -> 'value';  anything else -> None."""
+    if not share_of:
+        return None
+    if SHARE_BY_VALUE.search(share_of):
+        return "value"  # checked first: "value of goods" is by value
+    if SHARE_BY_COUNT.search(share_of):
+        return "count"
+    return None
+
+
+def mixed_shares(claims) -> bool:
+    """True if the article gives some shares by count and others by value (easy to read as the same thing)."""
+    bases = {share_basis(c.share_of) for c in claims if c.is_share}
+    return {"count", "value"} <= bases

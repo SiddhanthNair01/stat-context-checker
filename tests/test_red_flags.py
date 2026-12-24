@@ -1,5 +1,5 @@
 from src.structure import Claim
-from src.red_flags import calculation_error, check
+from src.red_flags import calculation_error, check, mixed_shares, share_basis
 
 
 def make_claim(**changes):
@@ -103,3 +103,21 @@ def test_correct_arithmetic_is_fine():
 
 def test_ungrounded_value():
     assert "ungrounded_value" in codes(make_claim(value="Rs 99.99 lakh crore"))
+
+
+def test_unclear_share():
+    assert "unclear_share" in codes(make_claim(is_share=True, share_of=None))
+    assert "unclear_share" not in codes(make_claim(is_share=True, share_of="tariff lines"))
+
+
+def test_share_basis():
+    assert share_basis("tariff lines") == "count"
+    assert share_basis("trade value") == "value"
+    assert share_basis("households") is None
+
+
+def test_mixed_shares():
+    lines = make_claim(is_share=True, share_of="tariff lines")
+    value = make_claim(is_share=True, share_of="trade value")
+    assert mixed_shares([lines, value])
+    assert not mixed_shares([lines, lines])
