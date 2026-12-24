@@ -64,6 +64,10 @@ def show_result(r):
             if o.get("context"):
                 st.caption(o["context"])
 
+        if f.get("scale"):
+            st.markdown(f"📏 **For scale:** {f['scale']['text']}")
+            st.caption(f"Source: {f['scale']['source']}")
+
         if f["flags"]:
             st.markdown("**What's missing or worth asking**")
             for fl in f["flags"]:
@@ -120,8 +124,9 @@ with st.expander("About: how it works and its limits"):
 1. **Finds claims** with a fine-tuned DistilBERT model (F1 0.95 on hand-checked Indian news).
 2. **Structures each claim** (metric, value, change, period, source) with Gemini, then checks Gemini didn't invent numbers.
 3. **Checks official data**: MoSPI (quarterly GDP/GVA, CPI, jobs) and the World Bank.
-4. **Red flags**: missing starting value, period, source, definition; money not adjusted for inflation; credit claimed for a change.
+4. **Red flags**: missing starting value, period, source, definition; money not adjusted for inflation; credit claimed for a change; a share that doesn't say what it is a share of, or shares by count mixed with shares by value.
 5. **Background**: standard caveats, questions to ask, and live figures from the same period.
+6. **For scale**: big money figures shown against India's GDP or total trade (World Bank), per year if spread over several years.
 
 **Limits:** official data covers GDP, GVA, inflation, unemployment and poverty only; claims about other topics get flags and background, not a data check. Models make mistakes: always read the source.
 Every caveat is written to be true whichever party is in power. The app confirms good news as readily as it flags missing context.

@@ -8,6 +8,7 @@ from src.drivers import drivers_for
 from src.mospi import check_against_mospi
 from src.official_data import check_against_world_bank
 from src.red_flags import Flag, check, mixed_shares, share_basis
+from src.scale import scale_note
 from src.scorer import score_claim
 from src.structure import drop_date_only, sentences, structure_claims
 from src.verify import verify_claims
@@ -23,7 +24,7 @@ VERDICTS = {
     "Missing context": "Key context is missing, such as the starting point or period, or credit is claimed for a change.",
     "Misleading framing": "The numbers don't add up or don't match official data or the source, "
                           "or emotive wording frames a number that lacks context.",
-    "Can't verify": "No source is given, or it's an estimate or forecast rather than a measured figure.",
+    "Can't verify": "No source is given, or it's an estimate, forecast or plan rather than a measured figure.",
 }
 
 
@@ -95,10 +96,15 @@ def analyse(article_text: str, source_text: str | None = None, max_claims: int =
             # (a sentence's own period can be the comparison period, e.g. "against Q2 of FY 2025-26")
             r_ctx = r.model_copy(update={"period": r.period_from_article or r.period})
             official = None if r.is_estimate else official_check(r_ctx)  # don't check forecasts
+            try:
+                scale = scale_note(r)  # big money figures next to the size of the economy or trade
+            except Exception:
+                scale = None
             figures.append({
                 "record": r,
                 "flags": flags,
                 "official": official,
+                "scale": scale,
                 "drivers": drivers_for(r_ctx),
                 "background": background(r),
                 "verdict": verdict_for({f.code for f in flags}, official, source),

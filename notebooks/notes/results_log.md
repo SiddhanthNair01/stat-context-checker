@@ -90,3 +90,9 @@
 - Fix: "about"/"nearly"/"around" no longer counts as an estimate
 - Canada CEPA test text: the 97.77%-of-tariff-lines claim gets the mixed_share question; the sentence giving both bases (84% of lines, 96.6% of value) doesn't
 - Gold set re-run: agreement 56% (was 55%), coverage 96/100; 24 tests pass
+
+## Phase 12.5b: scale check + plans count as estimates (25 Dec)
+- New: "For scale" line for money figures of $1 bn+ a year, compared with India's GDP, total imports or total exports (World Bank, current US$; rupees converted at the official rate). Context only, never changes a verdict
+- Test: "$500 bn of US goods over five years" -> about $100 bn a year, 10.5% of India's total imports (2025); Rs 9.54 lakh crore fiscal deficit -> 2.8% of GDP
+- Fix: targets, pledges and stated plans now count as estimates (the $500 bn intention was wrongly Verified; now Can't verify)
+- Gold re-run: agreement 57% (was 56%); 27 tests pass

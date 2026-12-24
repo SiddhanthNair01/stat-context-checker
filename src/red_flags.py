@@ -90,8 +90,8 @@ def check(c: Claim) -> list[Flag]:
 
     # 8. An estimate or forecast presented alongside measured figures
     if c.is_estimate:
-        flags.append(Flag("is_estimate", "This is an estimate or forecast, not a measured figure.",
-                          "Who made it, and how accurate have their past estimates been?"))
+        flags.append(Flag("is_estimate", "This is an estimate, forecast or stated plan, not a measured figure.",
+                          "Who made it, and what happened to similar estimates or plans before?"))
 
     # 9. The arithmetic doesn't add up
     if calculation_error(c):

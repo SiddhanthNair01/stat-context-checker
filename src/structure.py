@@ -61,6 +61,7 @@ class Claim(BaseModel):
     is_estimate: bool = False                  # a forecast, projection or estimate, not a measured figure
     is_share: bool = False                     # the number is a share of a total ("97.77% of tariff lines")
     share_of: Optional[str] = None             # what it is a share of, e.g. "tariff lines", "trade value"
+    spread_over_years: Optional[float] = None  # an amount spread over several years ("over five years" -> 5)
 
 
 PROMPT = """You extract statistical claims from news. For each claim, fill the schema
@@ -77,8 +78,9 @@ something is not stated. Never guess or add outside knowledge.
   numbers whose origin isn't given anywhere: estimates, unnamed reports, anonymous sources.
 - causal_claim: only when the text credits a policy, scheme, government, person or organisation
   for the change. Neutral explanations (weather, prices, demand) are not causal claims: use null.
-- is_estimate: true if the figure is a forecast, projection, expectation, consensus or someone's
-  estimate rather than a measured, published figure.
+- is_estimate: true if the figure is a forecast, projection, expectation, consensus, someone's
+  estimate, or a target, pledge or stated plan ("intends to buy", "aims to", "will invest",
+  "target of"), rather than a measured, published figure.
   Rounding words like "about", "around", "nearly" or "roughly" do NOT make a figure an estimate.
 - is_share: true only if the number is a share or proportion of a total ("97.77% of tariff lines",
   "half of households", "45% of exports"). False for growth rates, changes, and standard rates
@@ -86,6 +88,8 @@ something is not stated. Never guess or add outside knowledge.
 - share_of: for a share, what the total is, as the text states it (e.g. "tariff lines",
   "trade value", "exports by value", "households"). Null if the text doesn't say what it is
   a share of; don't fill it in from your own knowledge.
+- spread_over_years: if the amount is a total over several years ("$500 billion over five years"),
+  the number of years (5); null otherwise.
 - claim_id: the [number] of the claim the record comes from. One claim can give several records."""
 
 
