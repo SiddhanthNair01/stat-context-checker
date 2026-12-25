@@ -1,12 +1,22 @@
-# stat-context-checker
+# Stat Context Checker
 
 [![Open in Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://stat-context-checker.streamlit.app/)
 
 **Try it live:** https://stat-context-checker.streamlit.app/
 
-Flags statistics in news and reports that are missing context
+**Finds the statistics in Indian news, checks them against official data, and shows the context a reader needs to judge them.** A reading aid, not a fact-check verdict: it asks "compared with what, over what period, according to whom, share of what?" and confirms good news as readily as it flags missing context.
 
-Work In Progress
+**Tech stack:** Python · PyTorch + Hugging Face (fine-tuned DistilBERT) · Gemini API (structured output with Pydantic, Gemini Vision) · spaCy · sentence-transformers + NLI cross-encoder · XGBoost + SHAP · MoSPI eSankhyiki MCP server · World Bank API · Streamlit · pytest (32 tests)
+
+**How it works**
+
+1. **Find claims:** a fine-tuned DistilBERT model picks out sentences with checkable numbers (F1 0.953).
+2. **Structure them:** Gemini fills a strict schema (metric, value, change, base, period, source, share of what…), with a code check that it didn't invent numbers.
+3. **Check them:** 12 red-flag rules, official data from MoSPI and the World Bank, an optional source-document check, and "for scale" comparisons with India's GDP and trade.
+4. **Explain them:** background caveats, live "what's behind the number" figures, and neutral questions a sceptic would ask.
+5. **Charts too:** upload a chart and Gemini Vision reads it; rules compute the lie factor and flag axis tricks.
+
+**Headline results:** 96% of hand-labelled claims found · verdicts agree with my labels on 55% of 100 claims (from 32% after error analysis; 47% on a 30-claim blind hold-out) · when the app says Verified, I agree 86% of the time · 100% precision on dual-axis and 3D charts in a real-world dataset.
 
 
 ## The app
@@ -125,7 +135,7 @@ Each detected claim is turned into a structured record so the red-flag checks ca
 
 ## Red flags and context score
 
-**Red flags** (`src/red_flags.py`): eight plain rules check each structured claim, for example a change with no starting value, no time period, no named source, a metric with no definition, money not marked real or nominal, credit given for a change, emotive wording, and a number not found in the sentence. Each rule has a unit test (`tests/test_red_flags.py`).
+**Red flags** (`src/red_flags.py`): 12 plain rules check each structured claim: a change with no starting value, no time period, no named source, a metric with no definition, money not marked real or nominal, credit given for a change, emotive wording, an estimate or plan presented like a measured figure, **arithmetic that doesn't add up** (the app recomputes % changes), a share that doesn't say what it is a share of, shares by count mixed with shares by value, and a number not found in the sentence. Each rule has a unit test (`tests/test_red_flags.py`).
 
 **Context score** (`src/scorer.py`): a 0–100 "context risk" hint, trained on real fact-checker verdicts.
 - **Data:** 4,089 claims from Google's Fact Check Tools API → 1,916 with numbers and a clear rating (1 = false / misleading / missing context, 0 = true). Sentence-long verdicts were dropped because they were too mixed to label reliably.
@@ -180,7 +190,7 @@ Each claim gets a **Background** section, so readers can judge the number themse
 
 | Claim | Example drivers (real output) |
 |---|---|
-| GDP grew 7.9% (Q2 FY27) | real 7.9% vs nominal 12.5% · GDP deflator 4.6% vs CPI 4.94% (close, so no distortion) · same quarter last year 8.1% (not a base effect) · GDP 7.9% vs GVA 7.8% · fastest: financial services 11.8%;
+| GDP grew 7.9% (Q2 FY27) | real 7.9% vs nominal 12.5% · GDP deflator 4.6% vs CPI 4.94% (close, so no distortion) · same quarter last year 8.1% (not a base effect) · GDP 7.9% vs GVA 7.8% · fastest: financial services 11.8% |
 
 ## Charts and screenshots (computer vision)
 
@@ -220,18 +230,18 @@ I labelled **100 claims from 15 Indian news articles** (`data/gold/gold_claims.c
 - 🟢 **Verified:** no context missing (starting point, period, source all given)
 - 🟠 **Missing context:** no starting point or period, an undefined metric, or credit claimed for a change
 - 🔴 **Misleading framing:** numbers don't add up (the app recomputes % changes), don't match official data or the source, or emotive wording on top of missing context
-- ⚪ **Can't verify:** no source anywhere in the article
+- ⚪ **Can't verify:** no source anywhere in the article, or an estimate, forecast, target or plan rather than a measured figure (official releases count as their own source)
 
 | Metric | Result |
 |---|---|
 | Claims found | 88/92 on readable articles (**96%**); 1 site (8 claims) blocks automated reading |
-| Verdict agreement with my labels | **55%** (first run: 32%) |
-| Flag agreement: source / period / base value | 88% / 85% / 61% |
+| Verdict agreement with my labels | **55%** (first run: 32%; 55–57% across later re-runs) |
+| Flag agreement: source / period / base value | 88% / 85% / 57% |
 | Agreement ceiling if every flag matched mine | 77% |
 
 **What moved it from 32% to 55%:** the app's flags measured different things from my labels. It looked for a source only in the sentence (I counted the article's attribution), counted only earlier *levels* as a starting point (I also counted earlier *rates*), and treated official-data matches as automatically verified. Each fix came from reading the disagreements.
 
-**Caveat:** these rules were tuned on the same 100 claims, so 55% is optimistic. The remaining gap is mostly judgement calls (apples-to-oranges comparisons, gross vs net figures) that rules can't capture, plus base-value detection (61%).
+**Caveat:** these rules were tuned on the same 100 claims, so 55% is optimistic. The remaining gap is mostly judgement calls (apples-to-oranges comparisons, gross vs net figures) that rules can't capture, plus base-value detection (57%).
 
 **Also caught:** a calculation error in a news article ("920.72 → 894.22 lakh hectares, a decline of 26.50%" is really −2.9%), and two current-price growth figures that differ from MoSPI's data.
 
@@ -245,6 +255,15 @@ To check that the rules weren't just fitted to the 100 labelled claims, I hand-l
 | Source flag agreement | 88% | 97% |
 
 The app is stricter than my labels: when it says **Verified**, I agree 86% of the time, but it often marks claims "Missing context" that I accepted. With only 30 claims, the hold-out figure is rough (about ±18 points).
+
+## Reading like an analyst: share of what, scale, and a sceptic's questions
+
+Added after studying how an experienced trade negotiator critiqued official numbers. His critiques followed five reusable patterns (what the number measures, the denominator, the starting point, scale, gross vs net), none of them specific to trade.
+
+- **Share of what?** (`unclear_share`, `mixed_share`): "97.77%" is flagged if it doesn't say whether it means tariff *lines* or trade *value*, and an article that mixes shares by count with shares by value gets a warning. A sentence that gives both bases is not flagged, because it is being transparent.
+- **For scale** (`src/scale.py`): money figures of $1 billion or more a year are shown against India's GDP, total imports or total exports (World Bank, current US$; rupees converted at the official rate). Example: "$500 billion of US goods over five years" ≈ $100 billion a year, 10.5% of India's total imports. Only India's own figures are compared (not "Canada's import market"), and it never changes a verdict.
+- **A sceptic might ask** (`src/sceptic.py`): one extra Gemini call writes up to 2 neutral questions under each claim, including verified ones, since an accurate number can still be framed to look bigger than it is. Guardrails in code: a question is dropped if it isn't a question, runs over 25 words, or contains any number that isn't in the claim, so the AI can't slip in unchecked facts.
+- **Official releases** (PIB, RBI, MoSPI, ministries, any `.gov.in` site) count as their own source; their targets and plans still can't be verified.
 
 ## Case study: an official release vs an expert's critique
 An Indian Express column (24 Dec 2026) took apart the headline numbers in India's December trade deals. I ran the Commerce Ministry's own press release on the India-Canada CEPA through the app to see how many of the columnist's questions it would raise by itself.
@@ -260,10 +279,20 @@ An Indian Express column (24 Dec 2026) took apart the headline numbers in India'
 The app raised 2 of the 4 substantive critiques without any outside knowledge, and stayed neutral: it asks the questions, it doesn't adopt the column's conclusions.
 
 ## Deployment
-The app runs on Streamlit Community Cloud (free tier, Python 3.13). `requirements.txt` pins the main package versions and installs the CPU-only build of PyTorch, since the server has no GPU. The Gemini key is stored in the app's secret settings, never in the repo. If the app hasn't been used for a while, it may need a minute to wake up and load the models; after that, a full article takes about 20–30 seconds and a chart about 6 seconds, and repeat runs come from a one-day cache.
+The app runs on Streamlit Community Cloud (free tier, Python 3.13). `requirements.txt` pins the main package versions and installs the CPU-only build of PyTorch, since the server has no GPU. The Gemini key is stored in the app's secret settings, never in the repo. There are 32 automated tests (`pytest`). If the app hasn't been used for a while, it may need a minute to wake up and load the models; after that, a short text takes about 20 seconds (a full article longer) and a chart about 6 seconds, and repeat runs come from a one-day cache.
 
-## What I'll build next
+## Limitations
 
-- **Vague-claim detection:** a third class for quantitative claims with no figure
+- **Coverage of official data:** checks cover GDP and GVA, inflation, unemployment and poverty (MoSPI, World Bank). Other topics get flags, background and questions, but no data check. The World Bank has no trade-by-partner data, so scale checks compare with India's *total* trade.
+- **Agreement is moderate:** 55% on the tuning set and 47% on the hold-out. The app is stricter than my labels, and the main weakness is detecting whether a starting value is given (57% flag agreement).
+- **Judgement calls are out of reach:** omissions (details a release leaves out), apples-to-oranges comparisons and negotiating judgement need knowledge beyond the text.
+- **Amounts in words** ("nearly half of households") aren't detected as claims, because the claim detector looks for numbers.
+- **Some sites block automatic reading** (the app says so and asks for pasted text instead).
+- **AI output varies:** Gemini's answers change slightly between runs (verdict agreement moved between 55% and 57% across re-runs).
+- **Context score:** the XGBoost risk score is weak (CV AUC 0.584), so it is shown only as a hint, never as a verdict.
 
-ClaimBuster labels were converted with a heuristic (check-worthy + contains a digit); spot checks found roughly 1 in 5 borderline cases such as promises
+## What I'd build next
+
+- **Vague-claim detection:** a third class for quantitative claims with no figure ("record numbers", "nearly half").
+- **Better training labels:** relabel ClaimBuster with Gemini, since its heuristic labels (check-worthy + contains a digit) caused most of the claim detector's false positives.
+- **Partner-level trade data** (e.g. from India's export-import data bank) so scale checks can compare with bilateral trade.
