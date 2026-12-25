@@ -1,6 +1,8 @@
 """The glue: article text in -> one result per claim sentence out.
 Kept separate from the app so it can be tested without a browser."""
+import re
 from collections import defaultdict
+from urllib.parse import urlparse
 
 from src.claims import find_claims
 from src.context import background
@@ -27,6 +29,23 @@ VERDICTS = {
                           "or emotive wording frames a number that lacks context.",
     "Can't verify": "No source is given, or it's an estimate, forecast or plan rather than a measured figure.",
 }
+
+
+# official publishers: in their own releases they ARE the source, even if no sentence says "according to"
+OFFICIAL_SITES = {"pib.gov.in": "PIB, Government of India", "rbi.org.in": "Reserve Bank of India",
+                  "mospi.gov.in": "MoSPI", "commerce.gov.in": "Ministry of Commerce and Industry",
+                  "finmin.gov.in": "Ministry of Finance"}
+
+
+def official_publisher(url: str | None) -> str | None:
+    """'https://www.pib.gov.in/...' -> 'PIB, Government of India'; any other .gov.in/.nic.in site -> its domain."""
+    host = urlparse(url or "").netloc.lower().removeprefix("www.")
+    for site, name in OFFICIAL_SITES.items():
+        if host == site or host.endswith("." + site):
+            return name
+    if re.search(r"\.(gov|nic)\.in$", host):
+        return f"Government of India website ({host})"
+    return None
 
 
 def official_check(record):
@@ -57,7 +76,8 @@ def verdict_for(flag_codes: set, official, source) -> str:
 
 
 def analyse(article_text: str, source_text: str | None = None, max_claims: int = 15,
-            ask_sceptic: bool = True) -> list[dict]:
+            ask_sceptic: bool = True, publisher: str | None = None) -> list[dict]:
+    """publisher: an official body whose own release this is (its measured figures count as sourced)."""
     """Every statistical claim in the text, with its records, checks, flags, score and background."""
     found = [c["sentence"] for c in find_claims(sentences(article_text))]
     claim_sentences = drop_date_only(found)[:max_claims]
@@ -84,6 +104,8 @@ def analyse(article_text: str, source_text: str | None = None, max_claims: int =
         source = source_checks.get(sentence)
         figures = []
         for r in recs:
+            if publisher and not r.cited_source and not r.is_estimate:
+                r = r.model_copy(update={"cited_source": publisher})  # the release's author is its source
             flags = check(r)  # flags judge the sentence as written
             if article_has_source and not r.is_estimate:
                 flags = [f for f in flags if f.code != "no_source"]

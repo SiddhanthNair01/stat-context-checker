@@ -5,7 +5,7 @@ import streamlit as st
 
 from src.charts import chart_flags, guess_mime, lie_factor, read_image
 from src.extract import source_links, text_from_pdf, text_from_url
-from src.pipeline import VERDICTS, analyse
+from src.pipeline import VERDICTS, analyse, official_publisher
 
 st.set_page_config(page_title="Stat Context Checker", page_icon="📊", layout="wide")
 
@@ -21,8 +21,8 @@ st.session_state.setdefault("url", "")
 
 # ---------- cached work (same input -> no repeat Gemini/MoSPI calls for a day) ----------
 @st.cache_data(show_spinner=False, ttl=86400)
-def cached_analyse(text, source_text):
-    return analyse(text, source_text)
+def cached_analyse(text, source_text, publisher=None):
+    return analyse(text, source_text, publisher=publisher)
 
 
 @st.cache_data(show_spinner=False, ttl=86400)
@@ -164,7 +164,7 @@ if st.button("Check statistics", type="primary", disabled=not ready):
         st.stop()
     st.session_state.runs += 1
 
-    source_text = None
+    source_text, publisher = None, None
     if source_pdf:
         try:
             source_text = text_from_pdf(source_pdf)["text"]
@@ -178,8 +178,12 @@ if st.button("Check statistics", type="primary", disabled=not ready):
             text = article["text"]
             if article.get("title"):
                 st.subheader(article["title"])
+            publisher = official_publisher(st.session_state.url)
             links = cached_links(st.session_state.url)
-            if links:
+            if publisher:
+                st.caption(f"Official release by {publisher}: its measured figures count as sourced "
+                           "(targets and plans still can't be verified).")
+            elif links:
                 st.markdown("**Possible sources linked in the article:** " + " · ".join(links[:5]))
             else:
                 st.caption("This article doesn't link an official source.")
@@ -220,7 +224,7 @@ if st.button("Check statistics", type="primary", disabled=not ready):
     if text:
         with st.spinner("Finding and checking the statistics (about a minute)..."):
             try:
-                results = cached_analyse(text, source_text)
+                results = cached_analyse(text, source_text, publisher)
             except Exception:
                 st.error("The analysis failed (the AI or data service may be busy). Please try again in a minute.")
                 st.stop()

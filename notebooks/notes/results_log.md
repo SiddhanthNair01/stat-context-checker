@@ -103,3 +103,10 @@
 - eval_gold.py skips the call (verdicts unchanged; gold stays 57%)
 - CEPA/trade test questions: "share of trade value?" (97.77% of lines), "eliminated vs merely reduced?" (84%), "new money or redirected? loans vs grants?" (EUR 500 m), "legally binding or projections?" ($500 bn)
 - 30 tests pass
+
+## Phase 12.5d: demo test on the official CEPA release (25 Dec)
+- Input: PIB release of 13 Dec 2026 (India-Canada CEPA); compared with an Indian Express column critiquing the deal
+- Fixes found by the demo: official releases count as their own source (pib/rbi/mospi/ministries, any .gov.in/.nic.in), targets and plans still Can't verify; scale check only for India's own figures (not "Canada's import market"); deal terms are not causal credit or estimates
+- Result: 1 Verified, 7 Missing context, 1 Can't verify (the CAD 70 bn 2030 target)
+- Against the column's 4 substantive Canada critiques: raised 2 on its own (already duty-free goods; India's share of the market), correctly didn't flag lines-vs-value because the release gives both, missed undisclosed pulses quotas and the asymmetry argument
+- Gold re-run: 55% (run-to-run range today 55-57%); 32 tests pass

@@ -47,6 +47,10 @@ def scale_note(claim) -> dict | None:
     """A neutral 'for scale' comparison, or None if the claim isn't a big money amount."""
     if claim.is_share or SKIP_METRICS.search(claim.metric or ""):
         return None
+    if claim.economy and not re.search(r"india", claim.economy, re.I):
+        return None  # e.g. Canada's import market: comparing it with India's economy means nothing
+    if re.search(r"\bmarket\b", claim.metric or "", re.I):
+        return None  # "a USD 21.67 billion market" is usually a foreign market's size, not India's money
     fx_series = wb_series(FX)
     if not fx_series:
         return None

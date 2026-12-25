@@ -246,6 +246,19 @@ To check that the rules weren't just fitted to the 100 labelled claims, I hand-l
 
 The app is stricter than my labels: when it says **Verified**, I agree 86% of the time, but it often marks claims "Missing context" that I accepted. With only 30 claims, the hold-out figure is rough (about ±18 points).
 
+## Case study: an official release vs an expert's critique
+An Indian Express column (24 Dec 2026) took apart the headline numbers in India's December trade deals. I ran the Commerce Ministry's own press release on the India-Canada CEPA through the app to see how many of the columnist's questions it would raise by itself.
+
+| Columnist's critique | App on the official release |
+|---|---|
+| Tariff lines vs trade value | Correctly not flagged: the release gives both (97.77% of lines = 99.64% of value) |
+| Many goods were already duty-free | Raised: "How much of the 99.64 per cent trade value comes from goods that currently have negligible tariff rates anyway?" |
+| India supplies a tiny share of Canada's imports | Partly raised: "What proportion of the USD 21.67 billion market is already captured by Indian exporters?" |
+| Pulses quotas weren't disclosed | Missed (not in the text) |
+| Canada's cuts are notional, India's are real | Missed |
+
+The app raised 2 of the 4 substantive critiques without any outside knowledge, and stayed neutral: it asks the questions, it doesn't adopt the column's conclusions.
+
 ## Deployment
 The app runs on Streamlit Community Cloud (free tier, Python 3.13). `requirements.txt` pins the main package versions and installs the CPU-only build of PyTorch, since the server has no GPU. The Gemini key is stored in the app's secret settings, never in the repo. If the app hasn't been used for a while, it may need a minute to wake up and load the models; after that, a full article takes about 20–30 seconds and a chart about 6 seconds, and repeat runs come from a one-day cache.
 

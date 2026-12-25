@@ -34,3 +34,12 @@ def test_small_or_not_money_or_gdp_skipped():
     assert scale.scale_note(claim(value="$5 million", spread_over_years=None)) is None
     assert scale.scale_note(claim(value="4.7%", spread_over_years=None)) is None
     assert scale.scale_note(claim(metric="nominal GDP", value="Rs 178.11 lakh crore")) is None
+
+
+def test_other_countries_economy_skipped():
+    c = claim(metric="Canada import market size", value="USD 15.89 billion", spread_over_years=None,
+              economy="Canada", sentence="Access to Canada's USD 15.89 billion import market.")
+    assert scale.scale_note(c) is None
+    assert scale.scale_note(claim(metric="gems and jewellery market", value="USD 21.67 billion",
+                                  spread_over_years=None, economy=None)) is None
+    assert scale.scale_note(claim(economy="India")) is not None
